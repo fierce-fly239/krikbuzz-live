@@ -1,4 +1,7 @@
-import type { Delivery, ExtraType, WicketKind } from "../shared/cricket.js";
+import type { ExtraType, WicketKind } from "../shared/cricket.js";
+import type { BallMessage } from "../shared/messages.js";
+
+export type { BallMessage };
 import { pool } from "./db.js";
 
 export interface BallRow {
@@ -9,18 +12,6 @@ export interface BallRow {
   wicket_kind: WicketKind | null; player_out: string | null; fielder: string | null;
   total_runs: number; total_wickets: number; legal_balls: number;
   created_at: Date;
-}
-
-/** The ball as sent over WebSocket and REST. Same shape everywhere, so replay and live look identical. */
-export interface BallMessage extends Delivery {
-  type: "ball";
-  seq: number;
-  matchId: string;
-  loop: number;
-  over: number;
-  ball: number;
-  score: { runs: number; wickets: number; legalBalls: number };
-  at: string;
 }
 
 export function toMessage(r: BallRow): BallMessage {
