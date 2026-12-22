@@ -34,6 +34,8 @@ export interface InningsCard {
   /** Batters at the crease after the last ball; null where a new batter has yet to walk in. */
   striker: string | null;
   nonStriker: string | null;
+  /** Who bowled the last ball. */
+  bowler: string | null;
   complete: boolean;
 }
 
@@ -75,7 +77,7 @@ function newInnings(innings: 1 | 2, teams: [string, string]): InningsCard {
   const bowlingTeam = innings === 1 ? teams[1] : teams[0];
   return {
     innings, battingTeam, bowlingTeam, runs: 0, wickets: 0, legalBalls: 0, extras: 0,
-    batters: [], bowlers: [], striker: null, nonStriker: null, complete: false,
+    batters: [], bowlers: [], striker: null, nonStriker: null, bowler: null, complete: false,
   };
 }
 
@@ -141,6 +143,7 @@ export function applyDelivery(card: Scorecard, d: Delivery): Scorecard {
   if (d.runsBat === 6) batter.sixes += 1;
 
   const bowler = bowlerLine(inn, d.bowler);
+  inn.bowler = d.bowler;
   if (legal) bowler.legalBalls += 1;
   // Byes and leg byes are not charged to the bowler; wides and no-balls are.
   bowler.runs += d.runsBat + (d.extraType === "wd" || d.extraType === "nb" ? d.extras : 0);

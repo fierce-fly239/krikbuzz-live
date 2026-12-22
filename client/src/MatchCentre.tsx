@@ -90,7 +90,7 @@ function Crease({ inn }: { inn: InningsCard }) {
   const bat = (name: string | null) => inn.batters.find((b) => b.name === name);
   const striker = bat(inn.striker);
   const other = bat(inn.nonStriker);
-  const bowler = inn.bowlers.at(-1);
+  const bowler = inn.bowlers.find((b) => b.name === inn.bowler);
   return (
     <section className="card crease" aria-label="At the crease">
       <ul>

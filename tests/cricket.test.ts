@@ -57,6 +57,8 @@ describe("applyDelivery", () => {
       ball({ runsBat: 4, batter: "a2", nonStriker: "a1" }),
     ]);
     expect(card.innings[0].bowlers[0]).toMatchObject({ name: "b1", runs: 5, legalBalls: 2 });
+    applyDelivery(card, ball({ bowler: "b2" }));
+    expect(card.innings[0].bowler).toBe("b2");
     expect(card.innings[0].runs).toBe(6);
   });
 
