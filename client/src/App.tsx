@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { api, getToken, setToken, type User } from "./api";
 import { AuthForm } from "./AuthForm";
+import { MatchCentre } from "./MatchCentre";
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [checking, setChecking] = useState(Boolean(getToken()));
+  const [showAuth, setShowAuth] = useState(false);
 
   useEffect(() => {
     if (!getToken()) return;
     api<{ user: User }>("/api/auth/me")
       .then(({ user }) => setUser(user))
-      .catch(() => setToken(null))
-      .finally(() => setChecking(false));
+      .catch(() => setToken(null));
   }, []);
 
   function logout() {
@@ -23,24 +23,30 @@ export function App() {
     <>
       <header className="topbar">
         <h1>Krikbuzz <span>Live</span></h1>
-        {user && (
-          <div className="who">
-            <span>{user.name}{user.role === "admin" && " (admin)"}</span>
-            <button className="link" onClick={logout}>Log out</button>
-          </div>
-        )}
+        <div className="who">
+          {user ? (
+            <>
+              <span>{user.name}{user.role === "admin" && " (admin)"}</span>
+              <button className="link" onClick={logout}>Log out</button>
+            </>
+          ) : (
+            <button className="link" onClick={() => setShowAuth((v) => !v)} aria-expanded={showAuth}>
+              {showAuth ? "Close" : "Log in"}
+            </button>
+          )}
+        </div>
       </header>
       <main>
-        {checking ? (
-          <p className="muted" role="status">Loading…</p>
-        ) : user ? (
-          <section className="card">
-            <h2>Welcome, {user.name}</h2>
-            <p className="muted">The live match centre is coming next.</p>
-          </section>
-        ) : (
-          <AuthForm onDone={setUser} />
+        {!user && showAuth && (
+          <AuthForm
+            onDone={(u) => {
+              setUser(u);
+              setShowAuth(false);
+            }}
+          />
         )}
+        {/* The live score is open to everyone; predictions and chat will need a login. */}
+        <MatchCentre matchId="demo" />
       </main>
     </>
   );
