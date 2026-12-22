@@ -6,3 +6,39 @@ CREATE TABLE IF NOT EXISTS users (
   role          TEXT NOT NULL DEFAULT 'fan' CHECK (role IN ('fan', 'admin')),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS matches (
+  id         TEXT PRIMARY KEY,
+  title      TEXT NOT NULL,
+  team_a     TEXT NOT NULL,
+  team_b     TEXT NOT NULL,
+  -- Last ball sequence number handed out. Bumped inside the same transaction that inserts the ball.
+  last_seq   BIGINT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS balls (
+  match_id    TEXT NOT NULL REFERENCES matches(id),
+  seq         BIGINT NOT NULL,
+  loop        INT NOT NULL,       -- which replay of the scripted demo match
+  script_idx  INT NOT NULL,       -- position in the scripted match
+  innings     SMALLINT NOT NULL CHECK (innings IN (1, 2)),
+  over_no     SMALLINT NOT NULL,  -- 1-based over
+  ball_no     SMALLINT NOT NULL,  -- legal balls bowled in this over, including this one
+  batter      TEXT NOT NULL,
+  non_striker TEXT NOT NULL,
+  bowler      TEXT NOT NULL,
+  runs_bat    SMALLINT NOT NULL,
+  extras      SMALLINT NOT NULL,
+  extra_type  TEXT CHECK (extra_type IN ('wd', 'nb', 'lb', 'b')),
+  wicket_kind TEXT CHECK (wicket_kind IN ('bowled', 'caught', 'lbw', 'stumped')),
+  player_out  TEXT,
+  fielder     TEXT,
+  -- Innings totals after this ball, so a single row is enough to show the score.
+  total_runs    SMALLINT NOT NULL,
+  total_wickets SMALLINT NOT NULL,
+  legal_balls   SMALLINT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (match_id, seq),
+  UNIQUE (match_id, loop, script_idx)
+);

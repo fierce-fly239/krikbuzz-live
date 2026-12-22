@@ -9,6 +9,8 @@ export const pool = new pg.Pool({
   connectionString: url.toString(),
   ssl: config.databaseCa ? { ca: config.databaseCa, rejectUnauthorized: true } : undefined,
   max: 10,
+  // Notices a dead connection (and so a lost simulator lock) instead of hanging on it.
+  keepAlive: true,
 });
 
 export async function migrate(): Promise<void> {
