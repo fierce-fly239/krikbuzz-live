@@ -2,6 +2,7 @@ import express from "express";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { authRouter } from "./routes/auth.js";
+import { matchesRouter } from "./routes/matches.js";
 import { errorHandler } from "./errors.js";
 
 const clientDir = fileURLToPath(new URL("../client", import.meta.url));
@@ -15,6 +16,7 @@ export function createApp() {
     res.json({ status: "ok" });
   });
   app.use("/api/auth", authRouter);
+  app.use("/api/matches", matchesRouter);
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });
   });
