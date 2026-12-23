@@ -2,18 +2,12 @@ import { Router } from "express";
 import { z } from "zod";
 import { buildScorecard, formatOvers, runRate } from "../../shared/cricket.js";
 import { requireAuth, requireRole } from "../auth.js";
-import { BALLS_PAGE, ballsSince, currentLoopBalls, getMatch, type MatchRow } from "../balls.js";
+import { BALLS_PAGE, ballsSince, currentLoopBalls, findMatch, type MatchRow } from "../balls.js";
 import { HttpError } from "../errors.js";
 import { pool } from "../db.js";
 import { simulator, DEMO_MATCH_ID } from "../simulator.js";
 
 export const matchesRouter = Router();
-
-async function findMatch(id: string): Promise<MatchRow> {
-  const match = await getMatch(id);
-  if (!match) throw new HttpError(404, "No such match");
-  return match;
-}
 
 function matchInfo(m: MatchRow) {
   return { id: m.id, title: m.title, teams: [m.team_a, m.team_b] as [string, string], lastSeq: Number(m.last_seq) };

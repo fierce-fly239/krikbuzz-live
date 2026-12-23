@@ -42,3 +42,19 @@ CREATE TABLE IF NOT EXISTS balls (
   PRIMARY KEY (match_id, seq),
   UNIQUE (match_id, loop, script_idx)
 );
+
+CREATE TABLE IF NOT EXISTS predictions (
+  match_id   TEXT NOT NULL REFERENCES matches(id),
+  user_id    INT NOT NULL REFERENCES users(id),
+  loop       INT NOT NULL,       -- the demo match repeats, so over 5 of each replay is its own over
+  innings    SMALLINT NOT NULL CHECK (innings IN (1, 2)),
+  over_no    SMALLINT NOT NULL,
+  bucket     TEXT NOT NULL CHECK (bucket IN ('0-5', '6-10', '11+')),
+  -- Filled in by the transaction that stores the over's last ball. Stay NULL if the over is never bowled.
+  over_runs  SMALLINT,
+  points     SMALLINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- One prediction per fan per over, whatever the number of parallel requests.
+  PRIMARY KEY (match_id, user_id, loop, innings, over_no)
+);
+CREATE INDEX IF NOT EXISTS predictions_over ON predictions (match_id, loop, innings, over_no);

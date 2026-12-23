@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { applyDelivery, buildScorecard, positionOf, type Scorecard } from "../shared/cricket.js";
-import { toMessage, type BallMessage, type BallRow } from "./balls.js";
+import { recordBall, type BallMessage, type FinishedOver } from "./balls.js";
 import { DEMO_SEED, generateMatch } from "./cricket/script.js";
 import { pool } from "./db.js";
 
@@ -17,7 +17,7 @@ const script = generateMatch(DEMO_SEED);
  * Only one instance may bowl: it holds a Postgres advisory lock, so during a deploy the new
  * instance waits until the old one lets go, and seq numbers never clash.
  */
-class Simulator extends EventEmitter<{ ball: [BallMessage] }> {
+class Simulator extends EventEmitter<{ ball: [BallMessage]; over: [FinishedOver] }> {
   private loop = 0;
   private idx = 0; // next scripted delivery
   private card: Scorecard = buildScorecard(script.teams, []);
@@ -124,35 +124,14 @@ class Simulator extends EventEmitter<{ ball: [BallMessage] }> {
     const next = applyDelivery(structuredClone(this.card), d);
     const inn = next.innings[d.innings - 1];
 
-    const client = await pool.connect();
-    let row: BallRow;
-    try {
-      await client.query("BEGIN");
-      const seq = await client.query<{ last_seq: string }>(
-        "UPDATE matches SET last_seq = last_seq + 1 WHERE id = $1 RETURNING last_seq",
-        [DEMO_MATCH_ID],
-      );
-      const inserted = await client.query<BallRow>(
-        `INSERT INTO balls (match_id, seq, loop, script_idx, innings, over_no, ball_no, batter, non_striker, bowler,
-           runs_bat, extras, extra_type, wicket_kind, player_out, fielder, total_runs, total_wickets, legal_balls)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
-        [DEMO_MATCH_ID, seq.rows[0].last_seq, this.loop, this.idx, d.innings, over, ball, d.batter, d.nonStriker,
-          d.bowler, d.runsBat, d.extras, d.extraType, d.wicketKind, d.playerOut, d.fielder,
-          inn.runs, inn.wickets, inn.legalBalls],
-      );
-      await client.query("COMMIT");
-      row = inserted.rows[0];
-    } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
+    const { message, finishedOver } = await recordBall({
+      matchId: DEMO_MATCH_ID, loop: this.loop, scriptIdx: this.idx, over, ball, delivery: d, inn,
+    });
 
     this.card = next;
     this.idx += 1;
-    const message = toMessage(row);
     this.emit("ball", message);
+    if (finishedOver) this.emit("over", finishedOver);
     return message;
   }
 
