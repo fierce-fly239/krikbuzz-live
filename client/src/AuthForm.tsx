@@ -33,7 +33,7 @@ export function AuthForm({ onDone }: { onDone: (user: User) => void }) {
       )}
       <label>
         Email
-        <input name="email" type="email" required autoComplete="email" />
+        <input name="email" type="email" required autoFocus autoComplete="email" />
       </label>
       <label>
         Password

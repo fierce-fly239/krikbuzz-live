@@ -72,3 +72,22 @@ th:first-child { text-align: left; }
 tbody th { font-weight: 600; }
 tbody th small { display: block; font-weight: 400; color: var(--muted); }
 .skeleton { min-height: 140px; }
+
+/* Predictions, leaderboard, chat */
+.predict p { margin: 0 0 8px; font-size: 0.92rem; }
+.predict-status p:last-child { margin-bottom: 0; }
+.buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.bucket { background: #fff; color: var(--brand); border: 2px solid var(--brand); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.bucket[aria-pressed="true"] { background: var(--brand); color: #fff; opacity: 1; }
+.bucket:disabled { cursor: default; }
+.board { margin: 0; }
+.board th:first-child { overflow-wrap: anywhere; }
+.board .me { background: #fff5e1; }
+.chat ol { list-style: none; margin: 0 0 12px; padding: 0; max-height: 320px; overflow-y: auto; display: grid; gap: 8px; }
+.chat li { justify-self: start; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: #eef1f0; }
+.chat li.mine { justify-self: end; background: #dcefe6; }
+.chat-meta { display: block; font-size: 0.75rem; color: var(--muted); }
+.chat-text { overflow-wrap: anywhere; }
+.chat-form { display: flex; gap: 8px; }
+.chat-form input { flex: 1; min-width: 0; font-size: 16px; } /* 16px stops iOS from zooming in on focus */
+.chat .error { margin-top: 8px; }

@@ -4,6 +4,9 @@ import {
   type InningsCard, type Scorecard,
 } from "../../src/shared/cricket";
 import type { BallMessage } from "../../src/shared/messages";
+import type { User } from "./api";
+import { Chat } from "./Chat";
+import { Leaderboard, Predict } from "./Predict";
 import { useMatchFeed, type FeedStatus } from "./useMatchFeed";
 
 const STATUS_TEXT: Record<FeedStatus, string> = {
@@ -14,8 +17,10 @@ const STATUS_TEXT: Record<FeedStatus, string> = {
   error: "Offline",
 };
 
-export function MatchCentre({ matchId }: { matchId: string }) {
-  const { data, status, error, retry } = useMatchFeed(matchId);
+interface Props { matchId: string; user: User | null; onLogin: () => void }
+
+export function MatchCentre({ matchId, user, onLogin }: Props) {
+  const { data, status, error, retry, chat, leaderboard, sideError, retrySide } = useMatchFeed(matchId);
   const card = useMemo(() => (data ? buildScorecard(data.match.teams, data.balls) : null), [data]);
 
   if (!data || !card) {
@@ -46,10 +51,21 @@ export function MatchCentre({ matchId }: { matchId: string }) {
         <>
           <Crease inn={current} />
           <ThisOver balls={data.balls} inn={current} />
-          <BallFeed balls={data.balls} />
-          <FullScorecard card={card} />
         </>
       )}
+      <Predict
+        matchId={matchId}
+        teams={data.match.teams}
+        last={data.balls.at(-1)}
+        firstInningsRuns={card.innings[0]?.runs ?? 0}
+        leaderboard={leaderboard}
+        user={user}
+        onLogin={onLogin}
+      />
+      {current && <BallFeed balls={data.balls} />}
+      <Chat matchId={matchId} messages={chat} failed={sideError} onRetry={retrySide} user={user} onLogin={onLogin} />
+      <Leaderboard rows={leaderboard} failed={sideError} onRetry={retrySide} user={user} />
+      {current && <FullScorecard card={card} />}
     </>
   );
 }

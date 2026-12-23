@@ -19,6 +19,11 @@ export function App() {
     setUser(null);
   }
 
+  function openLogin() {
+    setShowAuth(true);
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <>
       <header className="topbar">
@@ -45,8 +50,8 @@ export function App() {
             }}
           />
         )}
-        {/* The live score is open to everyone; predictions and chat will need a login. */}
-        <MatchCentre matchId="demo" />
+        {/* Everyone can watch; predicting and chatting need a login. */}
+        <MatchCentre matchId="demo" user={user} onLogin={openLogin} />
       </main>
     </>
   );
