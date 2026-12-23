@@ -58,3 +58,12 @@ CREATE TABLE IF NOT EXISTS predictions (
   PRIMARY KEY (match_id, user_id, loop, innings, over_no)
 );
 CREATE INDEX IF NOT EXISTS predictions_over ON predictions (match_id, loop, innings, over_no);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         BIGSERIAL PRIMARY KEY,
+  match_id   TEXT NOT NULL REFERENCES matches(id),
+  user_id    INT NOT NULL REFERENCES users(id),
+  text       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_by_match ON chat_messages (match_id, id DESC);

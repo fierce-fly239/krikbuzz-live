@@ -3,6 +3,7 @@ import { z } from "zod";
 import { pool } from "../db.js";
 import { checkPassword, hashPassword, requireAuth, signToken, type AuthUser } from "../auth.js";
 import { HttpError } from "../errors.js";
+import { hasBannedWord } from "../wordlist.js";
 
 const signupBody = z.object({
   email: z.email().max(200).transform((e) => e.toLowerCase()),
@@ -18,6 +19,8 @@ export const authRouter = Router();
 
 authRouter.post("/signup", async (req, res) => {
   const { email, password, name } = signupBody.parse(req.body);
+  // Names show up in chat and on the leaderboard, so they follow the chat rules.
+  if (hasBannedWord(name)) throw new HttpError(422, "Please pick a different name");
   const { rows } = await pool.query<AuthUser>(
     `INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3)
      ON CONFLICT (email) DO NOTHING RETURNING id, email, name, role`,
