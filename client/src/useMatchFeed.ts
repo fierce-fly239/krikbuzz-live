@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import type { BallMessage, MatchInfo } from "../../src/shared/messages";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { BallMessage, ChatMessage, LeaderboardRow, MatchInfo } from "../../src/shared/messages";
 import { api } from "./api";
 
 export type FeedStatus = "loading" | "syncing" | "live" | "reconnecting" | "error";
@@ -7,6 +7,13 @@ export type FeedStatus = "loading" | "syncing" | "live" | "reconnecting" | "erro
 interface MatchState { match: MatchInfo; balls: BallMessage[] }
 
 const PING_MS = 30_000;
+const CHAT_KEPT = 100;
+
+/** Merges by id, so a message that arrives over both REST and WebSocket shows once. */
+function mergeChat(a: ChatMessage[], b: ChatMessage[]): ChatMessage[] {
+  const byId = new Map([...a, ...b].map((m) => [m.id, m]));
+  return [...byId.values()].sort((x, y) => x.id - y.id).slice(-CHAT_KEPT);
+}
 
 /**
  * Loads the match, then keeps it live over WebSocket.
@@ -18,6 +25,26 @@ export function useMatchFeed(matchId: string) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const lastSeq = useRef(0);
+  // null = still loading
+  const [chat, setChat] = useState<ChatMessage[] | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardRow[] | null>(null);
+  const [sideError, setSideError] = useState(false);
+
+  /** Chat and leaderboard are not replayed over WebSocket, so they are fetched again after every (re)connect. */
+  const loadSide = useCallback(async () => {
+    const path = `/api/matches/${encodeURIComponent(matchId)}`;
+    try {
+      const [c, l] = await Promise.all([
+        api<{ messages: ChatMessage[] }>(`${path}/chat`),
+        api<{ leaderboard: LeaderboardRow[] }>(`${path}/leaderboard`),
+      ]);
+      setChat((prev) => mergeChat(prev ?? [], c.messages));
+      setLeaderboard(l.leaderboard);
+      setSideError(false);
+    } catch {
+      setSideError(true);
+    }
+  }, [matchId]);
 
   useEffect(() => {
     let stopped = false;
@@ -58,9 +85,12 @@ export function useMatchFeed(matchId: string) {
       socket.onmessage = (event) => {
         const msg = JSON.parse(event.data as string);
         if (msg.type === "ball") addBall(msg as BallMessage);
+        else if (msg.type === "chat") setChat((prev) => mergeChat(prev ?? [], [msg as ChatMessage]));
+        else if (msg.type === "leaderboard") setLeaderboard(msg.leaderboard as LeaderboardRow[]);
         else if (msg.type === "synced") {
           failures = 0;
           setStatus("live");
+          void loadSide();
         }
       };
       socket.onclose = () => {
@@ -104,7 +134,7 @@ export function useMatchFeed(matchId: string) {
       window.removeEventListener("online", onOnline);
       ws?.close();
     };
-  }, [matchId, attempt]);
+  }, [matchId, attempt, loadSide]);
 
   const retry = () => {
     setStatus("loading");
@@ -112,5 +142,5 @@ export function useMatchFeed(matchId: string) {
     setAttempt((n) => n + 1);
   };
 
-  return { data, status, error, retry };
+  return { data, status, error, retry, chat, leaderboard, sideError, retrySide: loadSide };
 }
