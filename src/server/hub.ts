@@ -3,7 +3,7 @@ import type { Duplex } from "node:stream";
 import { WebSocketServer, WebSocket } from "ws";
 import { BALLS_PAGE, ballsSince, getMatch } from "./balls.js";
 
-/** Any message the hub fans out. Balls carry a seq; other kinds (commentary, chat...) come later. */
+/** Any message the hub fans out. Only balls carry a seq that must arrive in order. */
 export interface HubMessage { type: string; seq?: number }
 
 interface Fan {
@@ -30,6 +30,8 @@ export function publish(matchId: string, message: HubMessage): void {
   const data = JSON.stringify(message);
   for (const fan of fans) {
     if (fan.replaying) fan.pending.push(message);
+    // This fan is missing balls, e.g. ones bowled by the old instance during a deploy: fetch them first.
+    else if (message.type === "ball" && message.seq! > fan.lastSeq + 1) void catchUp(fan);
     else deliver(fan, message, data);
   }
 }
@@ -130,13 +132,18 @@ async function onConnect(ws: WebSocket, matchId: string, since: number | null, l
   });
 
   ws.send(JSON.stringify({ type: "hello", matchId, lastSeq: lastSeqAtConnect, since }));
-  if (since === null) return;
+  if (since !== null) await catchUp(fan);
+}
 
+/** Sends every stored ball after fan.lastSeq in order, then whatever went live meanwhile. */
+async function catchUp(fan: Fan): Promise<void> {
+  const { ws } = fan;
+  fan.replaying = true;
   try {
     let replayed = 0;
-    let cursor = since;
+    let cursor = fan.lastSeq;
     for (;;) {
-      const page = await ballsSince(matchId, cursor, BALLS_PAGE);
+      const page = await ballsSince(fan.matchId, cursor, BALLS_PAGE);
       for (const ball of page) deliver(fan, ball);
       replayed += page.length;
       if (page.length < BALLS_PAGE || ws.readyState !== WebSocket.OPEN) break;

@@ -2,9 +2,11 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { WebSocket } from "ws";
 import { createApp } from "../../src/server/app";
 import { signToken, type AuthUser, type Role } from "../../src/server/auth";
 import { recordBall } from "../../src/server/balls";
+import { attachHub, publish } from "../../src/server/hub";
 import { migrate, pool } from "../../src/server/db";
 import { applyDelivery, createScorecard, positionOf, type Delivery } from "../../src/shared/cricket";
 
@@ -14,6 +16,7 @@ if (!dbUp) console.warn("No local Postgres: API tests skipped. See README to sta
 export async function startApi() {
   await migrate();
   const server: Server = createServer(createApp());
+  const closeHub = attachHub(server);
   await new Promise<void>((done) => server.listen(0, done));
   const base = `http://localhost:${(server.address() as AddressInfo).port}`;
   const matchId = `test-${randomUUID()}`;
@@ -52,8 +55,25 @@ export async function startApi() {
       applyDelivery(card, d);
       return recordBall({ matchId, loop: 1, scriptIdx: idx++, ...pos, delivery: d, inn: card.innings[0] });
     },
+    /** Opens a socket and collects every message it gets. */
+    async socket(query = "") {
+      const ws = new WebSocket(`${base.replace("http", "ws")}/ws?matchId=${matchId}${query}`);
+      const messages: any[] = [];
+      ws.on("message", (raw) => messages.push(JSON.parse(raw.toString())));
+      await new Promise((done, fail) => ws.once("open", done).once("error", fail));
+      return {
+        messages,
+        async waitFor(type: string, count = 1) {
+          const got = () => messages.filter((m) => m.type === type);
+          for (let i = 0; i < 100 && got().length < count; i++) await new Promise((r) => setTimeout(r, 20));
+          return got();
+        },
+      };
+    },
+    publish: (message: { type: string; seq?: number }) => publish(matchId, message),
     async stop() {
-      for (const table of ["predictions", "balls"]) await pool.query(`DELETE FROM ${table} WHERE match_id = $1`, [matchId]);
+      closeHub();
+      for (const table of ["predictions", "chat_messages", "balls"]) await pool.query(`DELETE FROM ${table} WHERE match_id = $1`, [matchId]);
       await pool.query("DELETE FROM matches WHERE id = $1", [matchId]);
       await pool.query("DELETE FROM users WHERE id = ANY($1)", [userIds]);
       await new Promise((done) => server.close(done));
