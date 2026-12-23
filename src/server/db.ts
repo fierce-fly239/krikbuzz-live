@@ -14,5 +14,6 @@ export const pool = new pg.Pool({
 });
 
 export async function migrate(): Promise<void> {
-  await pool.query(readSchema());
+  // One statement batch = one transaction. The lock stops two instances from creating the same table at once.
+  await pool.query(`SELECT pg_advisory_xact_lock(4242027);\n${readSchema()}`);
 }
