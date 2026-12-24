@@ -16,7 +16,7 @@ Reply with the sentence only: no quotes, no emoji, no markdown.`;
 const INVENTED = new RegExp(`\\b(${[
   "covers?", "point", "mid-?(wicket|on|off)", "long-?(on|off)", "(square|fine|deep) leg", "third man", "slips?", "gully", "leg side", "off side", "gap",
   "ropes?", "stands?", "crowd", "roar\\w*", "yorkers?", "bouncers?", "full toss", "googly", "slower ball", "good length", "short ball", "swing\\w*", "seam\\w*", "spin\\w*",
-  "driv\\w+", "pull(s|ed)?", "sweep\\w*", "swept", "hook(s|ed)?", "flick\\w*", "glanc\\w+", "edg\\w+", "nick\\w*", "pace", "kph", "kmph", "mph", "met(er|re)s?",
+  "driv\\w+", "pull(s|ed)?", "sweep\\w*", "swept", "hook(s|ed)?", "flick\\w*", "glanc\\w+", "edg\\w+", "nick\\w*", "nudg\\w+", "loft\\w*", "cuts?", "tapp?\\w*", "guid\\w+", "punch\\w*", "pace", "kph", "kmph", "mph", "met(er|re)s?",
 ].join("|")})\\b`, "i");
 
 export function ballFacts(b: BallMessage): string[] {
@@ -48,7 +48,7 @@ async function write(b: BallMessage): Promise<string> {
   const facts = ballFacts(b).join("\n");
   const key = cacheKey("ball", facts);
   const cached = await readCache(key);
-  if (cached) return cached;
+  if (cached && isFaithful(cached, b)) return cached; // checked again, so a stricter check also clears old lines
   if (Date.now() < nextCallAt || (rejected.get(key) ?? 0) >= MAX_REJECTED) return plain;
   nextCallAt = Date.now() + PACE_MS;
   const reply = await llm.generate({ system: COMMENTATOR, prompt: facts, maxTokens: 120, timeoutMs: 8000, background: true });

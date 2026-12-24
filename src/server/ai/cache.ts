@@ -9,5 +9,5 @@ export async function readCache(key: string): Promise<string | null> {
 }
 
 export async function writeCache(key: string, text: string, provider: string): Promise<void> {
-  await pool.query("INSERT INTO ai_cache (key, text, provider) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING", [key, text, provider]);
+  await pool.query("INSERT INTO ai_cache (key, text, provider) VALUES ($1, $2, $3) ON CONFLICT (key) DO UPDATE SET text = excluded.text, provider = excluded.provider", [key, text, provider]);
 }
