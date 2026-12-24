@@ -35,3 +35,20 @@ Every bug hit while building, what broke, why, and the fix.
   Postgres advisory lock first.
 - **`f*cking` got past the word list.** The check compared the whole word with `fuck`, so any ending after a starred
   word escaped. The API test caught it. Fix: compare letter by letter over the length of the banned word.
+
+## 24 Dec 2026
+
+- **The live match stood still for 28 hours.** Ball 886 was bowled on 23 Dec at 11:47 and ball 887 on 24 Dec at 16:01.
+  Spotted because the live seq was far lower than two days of bowling should give. The keep-awake job at
+  cron-job.org had switched itself off after more than 25 failures in a row, so Render put the free service to
+  sleep. The pings failed because a sleeping service answers with Render's loading page, which is bigger than the
+  64 KB cron-job.org accepts: the ping keeps the app awake but could not wake it up.
+- **A database restart crashed the server.** `pg` reports a dropped idle connection as an `error` event on the pool,
+  and with no listener Node exits. Found while looking for other ways the match could stop. Fix: listen and log;
+  the pool opens a new connection by itself. Checked by restarting Postgres under the running app.
+- **One failed retry stopped the simulator for good.** After losing its lock connection it tried again once, 2 s later;
+  if the database was still down, nothing tried after that. Fix: every failure schedules another try, and a
+  half-finished takeover closes its connection so it can't hold the lock against itself. Queries now time out after
+  15 s instead of hanging. Covered by a test that fails on the old code.
+- **"What happened in the last over?" was sent to the AI.** The rule for "what happened" (last ball) matched first and
+  left "last over" unexplained. Caught by a unit test. Fix: the two rules now read the whole phrase.
