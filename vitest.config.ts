@@ -10,6 +10,9 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://krikbuzz:krikbuzz@localhost:5432/krikbuzz",
       DATABASE_CA: "",
       JWT_SECRET: "test-secret",
+      // No real AI calls from tests.
+      GEMINI_API_KEY: "",
+      GROQ_API_KEY: "",
     },
   },
 });

@@ -16,6 +16,8 @@ export const config = {
   databaseCa: process.env.DATABASE_CA?.replace(/\\n/g, "\n") || undefined,
   jwtSecret: required("JWT_SECRET"),
   admin: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD },
+  geminiKey: process.env.GEMINI_API_KEY,
+  groqKey: process.env.GROQ_API_KEY,
   fan: { email: process.env.FAN_EMAIL, password: process.env.FAN_PASSWORD },
 };
 
