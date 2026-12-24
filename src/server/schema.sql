@@ -43,6 +43,17 @@ CREATE TABLE IF NOT EXISTS balls (
   UNIQUE (match_id, loop, script_idx)
 );
 
+ALTER TABLE balls ADD COLUMN IF NOT EXISTS commentary TEXT;
+
+-- Checked AI text, keyed by a hash of the facts it was written from. The demo script is fixed, so each
+-- ball and innings is written once and this table stops growing after the first loops.
+CREATE TABLE IF NOT EXISTS ai_cache (
+  key        TEXT PRIMARY KEY,
+  text       TEXT NOT NULL,
+  provider   TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS predictions (
   match_id   TEXT NOT NULL REFERENCES matches(id),
   user_id    INT NOT NULL REFERENCES users(id),

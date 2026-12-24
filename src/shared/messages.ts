@@ -11,7 +11,17 @@ export interface BallMessage extends Delivery {
   ball: number;
   /** Innings totals after this ball. */
   score: { runs: number; wickets: number; legalBalls: number };
+  /** Null until the line is written; it also arrives on its own as a CommentaryMessage. */
+  commentary: string | null;
   at: string;
+}
+
+/** Sent after its ball, so writing a line never holds up the score. */
+export interface CommentaryMessage { type: "commentary"; seq: number; matchId: string; text: string }
+
+/** Sent when an innings ends. */
+export interface SummaryMessage {
+  type: "summary"; matchId: string; loop: number; innings: 1 | 2; team: string; score: string; text: string; highlights: string[];
 }
 
 export interface MatchInfo { id: string; title: string; teams: [string, string]; lastSeq: number }

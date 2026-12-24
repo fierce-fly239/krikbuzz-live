@@ -190,3 +190,20 @@ export function buildScorecard(teams: [string, string], deliveries: Delivery[]):
   for (const d of deliveries) applyDelivery(card, d);
   return card;
 }
+
+/** One plain line for a ball. Also the commentary whenever the AI has none. */
+export function describeBall(b: Delivery): string {
+  const who = `${b.bowler} to ${b.batter}`;
+  if (b.wicketKind) {
+    const how = b.wicketKind === "caught" ? `caught${b.fielder ? ` by ${b.fielder}` : ""}` : b.wicketKind;
+    return `${who}, OUT! ${b.playerOut} ${how}.`;
+  }
+  if (b.extraType === "wd") return `${who}, wide.`;
+  if (b.extraType === "nb") return `${who}, no-ball${b.runsBat ? `, ${b.runsBat} off the bat` : ""}.`;
+  if (b.extraType === "lb") return `${who}, ${b.extras} leg bye${b.extras === 1 ? "" : "s"}.`;
+  if (b.extraType === "b") return `${who}, ${b.extras} bye${b.extras === 1 ? "" : "s"}.`;
+  if (b.runsBat === 4) return `${who}, FOUR!`;
+  if (b.runsBat === 6) return `${who}, SIX!`;
+  if (b.runsBat === 0) return `${who}, no run.`;
+  return `${who}, ${b.runsBat} run${b.runsBat === 1 ? "" : "s"}.`;
+}

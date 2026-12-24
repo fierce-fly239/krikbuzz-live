@@ -14,6 +14,7 @@ export interface BallRow {
   runs_bat: number; extras: number; extra_type: ExtraType | null;
   wicket_kind: WicketKind | null; player_out: string | null; fielder: string | null;
   total_runs: number; total_wickets: number; legal_balls: number;
+  commentary: string | null;
   created_at: Date;
 }
 
@@ -36,6 +37,7 @@ export function toMessage(r: BallRow): BallMessage {
     playerOut: r.player_out,
     fielder: r.fielder,
     score: { runs: r.total_runs, wickets: r.total_wickets, legalBalls: r.legal_balls },
+    commentary: r.commentary,
     at: r.created_at.toISOString(),
   };
 }
@@ -110,13 +112,16 @@ export async function recordBall(b: NewBall): Promise<{ message: BallMessage; fi
   }
 }
 
-/** Every ball of the loop now being played: enough to rebuild the full scorecard. */
-export async function currentLoopBalls(matchId: string): Promise<BallMessage[]> {
+/** Every ball of the newest `loops` plays of the match, oldest first. */
+export async function ballsOfLastLoops(matchId: string, loops: number): Promise<BallMessage[]> {
   const { rows } = await pool.query<BallRow>(
     `SELECT * FROM balls
-      WHERE match_id = $1 AND loop = (SELECT max(loop) FROM balls WHERE match_id = $1)
+      WHERE match_id = $1 AND loop > (SELECT max(loop) FROM balls WHERE match_id = $1) - $2
       ORDER BY seq`,
-    [matchId],
+    [matchId, loops],
   );
   return rows.map(toMessage);
 }
+
+/** Every ball of the loop now being played: enough to rebuild the full scorecard. */
+export const currentLoopBalls = (matchId: string) => ballsOfLastLoops(matchId, 1);
