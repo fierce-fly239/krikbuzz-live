@@ -29,6 +29,7 @@ describe("questions answered straight from the data", () => {
     expect(say("required run rate?")).toMatch(/\d+\.\d\d/);
     expect(say("how many wickets have fallen?")).toContain(`${second.wickets} wicket`);
     expect(say("how many sixes in this match?")).toContain(`${[...first.batters, ...second.batters].reduce((n, b) => n + b.sixes, 0)} six`);
+    expect(say("Which over was the most expensive?")).toMatch(/^The most expensive over in this match was over \d+ of innings [12]: \d+ runs off /);
     expect(say("who is winning?")).toContain("no result yet");
     expect(say("What happened in the last over?")).toMatch(/^Over \d+ by .+ went for \d+ run/);
     expect(say("what happened on the last ball?")).toContain(m.balls.at(-1)!.batter);
