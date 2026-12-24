@@ -23,6 +23,9 @@ export function ballFacts(b: BallMessage): string[] {
   return [`Result of the ball: ${describeBall(b)}`, `Runs from this ball: ${b.runsBat + b.extras}`, `Score after it: ${b.score.runs}/${b.score.wickets}`];
 }
 
+/** The position is part of the key: two dot balls in a row have the same facts but should not share a line. */
+export const lineKey = (b: BallMessage) => cacheKey("ball", [`${b.innings} ${b.over}.${b.ball}`, ...ballFacts(b)].join("\n"));
+
 /** Rejects a line that says something the ball data doesn't. */
 export function isFaithful(line: string, b: BallMessage): boolean {
   if (line.length > 180 || line.includes("\n") || INVENTED.test(line)) return false;
@@ -46,7 +49,7 @@ const rejected = new Map<string, number>();
 async function write(b: BallMessage): Promise<string> {
   const plain = describeBall(b as Delivery);
   const facts = ballFacts(b).join("\n");
-  const key = cacheKey("ball", facts);
+  const key = lineKey(b);
   const cached = await readCache(key);
   if (cached && isFaithful(cached, b)) return cached; // checked again, so a stricter check also clears old lines
   if (Date.now() < nextCallAt || (rejected.get(key) ?? 0) >= MAX_REJECTED) return plain;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ballFacts, isFaithful } from "../src/server/ai/commentary";
+import { isFaithful, lineKey } from "../src/server/ai/commentary";
 import { inningsFacts } from "../src/server/ai/facts";
 import { isGrounded, numbersIn } from "../src/server/ai/grounding";
 import { createLlm, ProviderError, type Provider } from "../src/server/ai/llm";
@@ -76,9 +76,8 @@ describe("commentary check", () => {
     expect(isFaithful(line, ball)).toBe(false);
   });
 
-  it("two different balls never share a cached line", () => {
-    const seen = new Map(balls.map((b) => [ballFacts(b).join("\n"), b]));
-    for (const b of balls) expect(seen.get(ballFacts(b).join("\n"))).toMatchObject({ batter: b.batter, bowler: b.bowler, score: { runs: b.score.runs, wickets: b.score.wickets } });
+  it("every ball of the match gets its own cached line", () => {
+    expect(new Set(balls.map(lineKey)).size).toBe(balls.length);
   });
 });
 

@@ -58,3 +58,6 @@ Every bug hit while building, what broke, why, and the fix.
 - **Gemini's free quota ran out in a minute of testing.** The real limits are 15 calls a minute and 500 a day. Fix:
   commentary makes at most 6 calls a minute, a ball whose line is rejected 3 times keeps its plain line, and a slow
   Gemini answer is dropped after 4 s in favour of Groq.
+- **Two dot balls in a row showed the same commentary line.** Lines are cached by the ball's facts, and those two balls
+  had identical facts. Seen on the live page. Fix: the ball's position is part of the cache key; a test checks that all
+  243 balls have different keys.
