@@ -37,36 +37,52 @@ class Simulator extends EventEmitter<{ ball: [BallMessage]; over: [FinishedOver]
     );
   }
 
-  /** Waits for the lock in the background, then resumes from the last stored ball. */
+  /** Waits for the lock in the background, then resumes from the last stored ball. Any failure is retried. */
   start(): void {
-    const tryLock = async () => {
-      if (this.stopped) return;
-      const client = await pool.connect();
+    if (this.stopped) return;
+    this.takeOver().catch((err) => {
+      logError(err);
+      this.startIn(5000);
+    });
+  }
+
+  private startIn(ms: number): void {
+    if (!this.stopped) this.timers.push(setTimeout(() => this.start(), ms));
+  }
+
+  private async takeOver(): Promise<void> {
+    const client = await pool.connect();
+    let lost = false;
+    // Closing the connection also frees the lock, so this or another instance can take it again.
+    const lose = (err: Error) => {
+      if (lost) return;
+      lost = true;
+      logError(err);
+      this.lockClient = null;
+      this.clearTimers();
+      client.release(err);
+      this.startIn(2000);
+    };
+    client.on("error", lose);
+    try {
       const { rows } = await client.query<{ ok: boolean }>("SELECT pg_try_advisory_lock($1) AS ok", [LOCK_KEY]);
       if (!rows[0].ok) {
+        client.off("error", lose);
         client.release();
-        this.timers.push(setTimeout(() => void tryLock().catch(logError), 2000));
+        this.startIn(2000);
         return;
       }
-      // If this connection dies, Postgres drops the lock with it; stop bowling so another instance can take over.
-      client.on("error", (err) => {
-        logError(err);
-        this.lockClient = null;
-        this.clearTimers();
-        client.release(err);
-        if (!this.stopped) this.timers.push(setTimeout(() => void tryLock().catch(logError), 2000));
-      });
-      this.lockClient = client;
       await this.resume();
-      console.log(`Simulator bowling: loop ${this.loop}, ball ${this.idx + 1}/${script.deliveries.length}`);
-      this.timers.push(setInterval(() => this.tick(), BALL_INTERVAL_MS));
-      this.timers.push(setInterval(() => void storageGuard().catch(logError), GUARD_EVERY_MS));
-      void storageGuard().catch(logError);
-    };
-    void tryLock().catch((err) => {
-      logError(err);
-      this.timers.push(setTimeout(() => this.start(), 5000));
-    });
+    } catch (err) {
+      return lose(err as Error);
+    }
+    if (lost) return;
+    this.lockClient = client;
+    if (this.stopped) return void (await this.stop());
+    console.log(`Simulator bowling: loop ${this.loop}, ball ${this.idx + 1}/${script.deliveries.length}`);
+    this.timers.push(setInterval(() => this.tick(), BALL_INTERVAL_MS));
+    this.timers.push(setInterval(() => void storageGuard().catch(logError), GUARD_EVERY_MS));
+    void storageGuard().catch(logError);
   }
 
   /** Picks up after the last stored ball. The script is fixed, so the scorecard is rebuilt from it. */
