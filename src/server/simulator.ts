@@ -17,7 +17,7 @@ const script = generateMatch(DEMO_SEED);
  * Only one instance may bowl: it holds a Postgres advisory lock, so during a deploy the new
  * instance waits until the old one lets go, and seq numbers never clash.
  */
-class Simulator extends EventEmitter<{ ball: [BallMessage]; over: [FinishedOver] }> {
+class Simulator extends EventEmitter<{ ball: [BallMessage]; over: [FinishedOver]; innings: [] }> {
   private loop = 0;
   private idx = 0; // next scripted delivery
   private card: Scorecard = buildScorecard(script.teams, []);
@@ -132,6 +132,7 @@ class Simulator extends EventEmitter<{ ball: [BallMessage]; over: [FinishedOver]
     this.idx += 1;
     this.emit("ball", message);
     if (finishedOver) this.emit("over", finishedOver);
+    if (inn.complete) this.emit("innings");
     return message;
   }
 
