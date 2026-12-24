@@ -6,7 +6,7 @@ import { batterFact, bowlerFact, byRuns, byWickets, inningsFacts, overLines, plu
 import { isGrounded } from "./grounding.js";
 import { llm } from "./llm.js";
 
-const SYSTEM = `You summarise one innings of a T20 cricket match for fans.
+export const SUMMARISER = `You summarise one innings of a T20 cricket match for fans.
 Reply in exactly 4 lines. Line 1: a summary of the innings in one or two sentences, at most 40 words.
 Lines 2 to 4: three different highlights, each starting with "- ", at most 20 words each.
 Use only the facts given. Never add, work out or round a number: every number you write must appear in the facts.
@@ -46,7 +46,7 @@ async function summarise(match: MatchRow, balls: BallMessage[], innings: 1 | 2, 
   const key = cacheKey("innings", facts.join("\n"));
   let story = parseStory((await readCache(key)) ?? "");
   if (!story && write) {
-    const reply = await llm.generate({ system: SYSTEM, prompt: facts.join("\n"), maxTokens: 400, timeoutMs: 15_000, background: true });
+    const reply = await llm.generate({ system: SUMMARISER, prompt: facts.join("\n"), maxTokens: 400, timeoutMs: 15_000, background: true });
     const players = [...inn.batters, ...inn.bowlers].map((p) => p.name);
     if (reply && isGrounded(reply.text.replace(/^- /gm, ""), facts, players)) {
       story = parseStory(reply.text);
