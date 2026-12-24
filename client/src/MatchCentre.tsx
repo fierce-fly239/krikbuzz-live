@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import {
-  buildScorecard, formatOvers, MAX_LEGAL_BALLS, requiredRate, runRate,
+  buildScorecard, describeBall, formatOvers, MAX_LEGAL_BALLS, requiredRate, runRate,
   type InningsCard, type Scorecard,
 } from "../../src/shared/cricket";
-import type { BallMessage } from "../../src/shared/messages";
+import type { BallMessage, SummaryMessage } from "../../src/shared/messages";
 import type { User } from "./api";
+import { Ask } from "./Ask";
 import { Chat } from "./Chat";
 import { Leaderboard, Predict } from "./Predict";
 import { useMatchFeed, type FeedStatus } from "./useMatchFeed";
@@ -20,7 +21,7 @@ const STATUS_TEXT: Record<FeedStatus, string> = {
 interface Props { matchId: string; user: User | null; onLogin: () => void }
 
 export function MatchCentre({ matchId, user, onLogin }: Props) {
-  const { data, status, error, retry, chat, leaderboard, sideError, retrySide } = useMatchFeed(matchId);
+  const { data, status, error, retry, chat, leaderboard, summary, sideError, retrySide } = useMatchFeed(matchId);
   const card = useMemo(() => (data ? buildScorecard(data.match.teams, data.balls) : null), [data]);
 
   if (!data || !card) {
@@ -51,6 +52,7 @@ export function MatchCentre({ matchId, user, onLogin }: Props) {
         <>
           <Crease inn={current} />
           <ThisOver balls={data.balls} inn={current} />
+          {summary && <Summary summary={summary} loop={data.balls[0].loop} />}
         </>
       )}
       <Predict
@@ -63,6 +65,7 @@ export function MatchCentre({ matchId, user, onLogin }: Props) {
         onLogin={onLogin}
       />
       {current && <BallFeed balls={data.balls} />}
+      <Ask matchId={matchId} />
       <Chat matchId={matchId} messages={chat} failed={sideError} onRetry={retrySide} user={user} onLogin={onLogin} />
       <Leaderboard rows={leaderboard} failed={sideError} onRetry={retrySide} user={user} />
       {current && <FullScorecard card={card} />}
@@ -93,13 +96,18 @@ function ScoreLine({ card, inn }: { card: Scorecard; inn: InningsCard }) {
       ) : need !== null && need > 0 ? (
         <p className="chase">Need {need} off {ballsLeft} ball{ballsLeft === 1 ? "" : "s"}</p>
       ) : null}
-      {/* Read out by screen readers when the score changes. */}
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {inn.battingTeam} {inn.runs} for {inn.wickets} after {overs} overs.
-        {card.result ? ` ${card.result}.` : ""}
-      </p>
+      <Announcer card={card} inn={inn} />
     </>
   );
+}
+
+/** Tells screen readers the score after every over and wicket. Every ball would talk over the rest of the page. */
+function Announcer({ card, inn }: { card: Scorecard; inn: InningsCard }) {
+  const text = `${inn.battingTeam} ${inn.runs} for ${inn.wickets} after ${formatOvers(inn.legalBalls)} overs.${card.result ? ` ${card.result}.` : ""}`;
+  const moment = `${inn.innings}-${Math.floor(inn.legalBalls / 6)}-${inn.wickets}-${inn.complete}`;
+  const said = useRef({ moment, text });
+  if (said.current.moment !== moment) said.current = { moment, text };
+  return <p className="sr-only" aria-live="polite" aria-atomic="true">{said.current.text}</p>;
 }
 
 function Crease({ inn }: { inn: InningsCard }) {
@@ -142,22 +150,6 @@ export function ballChip(b: BallMessage): string {
 const chipClass = (b: BallMessage) =>
   `chip chip-${b.wicketKind ? "w" : b.runsBat >= 4 && !b.extraType ? "b" : "n"}`;
 
-function describe(b: BallMessage): string {
-  const who = `${b.bowler} to ${b.batter}`;
-  if (b.wicketKind) {
-    const how = b.wicketKind === "caught" ? `caught${b.fielder ? ` by ${b.fielder}` : ""}` : b.wicketKind;
-    return `${who}, OUT! ${b.playerOut} ${how}.`;
-  }
-  if (b.extraType === "wd") return `${who}, wide.`;
-  if (b.extraType === "nb") return `${who}, no-ball${b.runsBat ? `, ${b.runsBat} off the bat` : ""}.`;
-  if (b.extraType === "lb") return `${who}, ${b.extras} leg bye${b.extras === 1 ? "" : "s"}.`;
-  if (b.extraType === "b") return `${who}, ${b.extras} bye${b.extras === 1 ? "" : "s"}.`;
-  if (b.runsBat === 4) return `${who}, FOUR!`;
-  if (b.runsBat === 6) return `${who}, SIX!`;
-  if (b.runsBat === 0) return `${who}, no run.`;
-  return `${who}, ${b.runsBat} run${b.runsBat === 1 ? "" : "s"}.`;
-}
-
 function ThisOver({ balls, inn }: { balls: BallMessage[]; inn: InningsCard }) {
   // The over in progress, or the one just finished if the next hasn't started.
   const inInnings = balls.filter((b) => b.innings === inn.innings);
@@ -178,17 +170,27 @@ function ThisOver({ balls, inn }: { balls: BallMessage[]; inn: InningsCard }) {
   );
 }
 
+function Summary({ summary: s, loop }: { summary: SummaryMessage; loop: number }) {
+  return (
+    <section className="card summary" aria-labelledby="summary-title" aria-live="polite">
+      <h3 id="summary-title">{s.loop === loop ? "Innings summary" : "Last match"}: {s.team} {s.score}</h3>
+      <p>{s.text}</p>
+      <ul>{s.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+    </section>
+  );
+}
+
 function BallFeed({ balls }: { balls: BallMessage[] }) {
   const recent = balls.slice(-30).reverse();
   return (
     <section className="card feed" aria-labelledby="feed-title">
       <h3 id="feed-title">Ball by ball</h3>
-      <ol>
+      <ol tabIndex={0} aria-label="Latest balls">
         {recent.map((b) => (
           <li key={b.seq}>
             <span className="feed-pos">{b.over - 1}.{b.ball}</span>
             <span className={chipClass(b)}>{ballChip(b)}</span>
-            <span>{describe(b)}</span>
+            <span>{b.commentary ?? describeBall(b)}</span>
           </li>
         ))}
       </ol>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BallMessage, ChatMessage, LeaderboardRow, MatchInfo } from "../../src/shared/messages";
+import type { BallMessage, ChatMessage, CommentaryMessage, LeaderboardRow, MatchInfo, SummaryMessage } from "../../src/shared/messages";
 import { api } from "./api";
 
 export type FeedStatus = "loading" | "syncing" | "live" | "reconnecting" | "error";
@@ -28,18 +28,21 @@ export function useMatchFeed(matchId: string) {
   // null = still loading
   const [chat, setChat] = useState<ChatMessage[] | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[] | null>(null);
+  const [summary, setSummary] = useState<SummaryMessage | null>(null);
   const [sideError, setSideError] = useState(false);
 
-  /** Chat and leaderboard are not replayed over WebSocket, so they are fetched again after every (re)connect. */
+  /** Chat, leaderboard and summary are not replayed over WebSocket, so they are fetched again after every (re)connect. */
   const loadSide = useCallback(async () => {
     const path = `/api/matches/${encodeURIComponent(matchId)}`;
     try {
-      const [c, l] = await Promise.all([
+      const [c, l, s] = await Promise.all([
         api<{ messages: ChatMessage[] }>(`${path}/chat`),
         api<{ leaderboard: LeaderboardRow[] }>(`${path}/leaderboard`),
+        api<{ summary: SummaryMessage | null }>(`${path}/summary`),
       ]);
       setChat((prev) => mergeChat(prev ?? [], c.messages));
       setLeaderboard(l.leaderboard);
+      setSummary(s.summary);
       setSideError(false);
     } catch {
       setSideError(true);
@@ -64,6 +67,10 @@ export function useMatchFeed(matchId: string) {
       });
     }
 
+    function addCommentary({ seq, text }: CommentaryMessage) {
+      setData((prev) => prev && { ...prev, balls: prev.balls.map((b) => (b.seq === seq ? { ...b, commentary: text } : b)) });
+    }
+
     function scheduleReconnect() {
       if (stopped) return;
       clearTimeout(retryTimer);
@@ -85,6 +92,8 @@ export function useMatchFeed(matchId: string) {
       socket.onmessage = (event) => {
         const msg = JSON.parse(event.data as string);
         if (msg.type === "ball") addBall(msg as BallMessage);
+        else if (msg.type === "commentary") addCommentary(msg as CommentaryMessage);
+        else if (msg.type === "summary") setSummary(msg as SummaryMessage);
         else if (msg.type === "chat") setChat((prev) => mergeChat(prev ?? [], [msg as ChatMessage]));
         else if (msg.type === "leaderboard") setLeaderboard(msg.leaderboard as LeaderboardRow[]);
         else if (msg.type === "synced") {
@@ -142,5 +151,5 @@ export function useMatchFeed(matchId: string) {
     setAttempt((n) => n + 1);
   };
 
-  return { data, status, error, retry, chat, leaderboard, sideError, retrySide: loadSide };
+  return { data, status, error, retry, chat, leaderboard, summary, sideError, retrySide: loadSide };
 }
