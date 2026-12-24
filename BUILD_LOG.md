@@ -52,3 +52,9 @@ Every bug hit while building, what broke, why, and the fix.
   15 s instead of hanging. Covered by a test that fails on the old code.
 - **"What happened in the last over?" was sent to the AI.** The rule for "what happened" (last ball) matched first and
   left "last over" unexplained. Caught by a unit test. Fix: the two rules now read the whole phrase.
+- **The AI refused a question it could answer.** "Which over was the most expensive?" got a refusal because the prompt
+  said "never calculate" and the model read comparing as calculating. Fix: the prompt allows finding the most or least of
+  something listed, and this question is now answered straight from the data.
+- **Gemini's free quota ran out in a minute of testing.** The real limits are 15 calls a minute and 500 a day. Fix:
+  commentary makes at most 6 calls a minute, a ball whose line is rejected 3 times keeps its plain line, and a slow
+  Gemini answer is dropped after 4 s in favour of Groq.
