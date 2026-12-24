@@ -1,6 +1,9 @@
 import { createServer } from "node:http";
 import { config } from "./config.js";
+import { commentate } from "./ai/commentary.js";
+import { latestSummary } from "./ai/summary.js";
 import { createApp } from "./app.js";
+import { findMatch } from "./balls.js";
 import { migrate, pool } from "./db.js";
 import { seedDemoUsers } from "./auth.js";
 import { attachHub, publish } from "./hub.js";
@@ -14,7 +17,18 @@ await simulator.ensureMatch();
 
 const server = createServer(createApp());
 const closeHub = attachHub(server);
-simulator.on("ball", (ball) => publish(ball.matchId, ball));
+simulator.on("ball", (ball) => {
+  publish(ball.matchId, ball); // first the score, then the words
+  commentate(ball)
+    .then((line) => publish(ball.matchId, line))
+    .catch((err) => console.error("[commentary]", err));
+});
+simulator.on("innings", () => {
+  findMatch(DEMO_MATCH_ID)
+    .then((match) => latestSummary(match, true))
+    .then((summary) => summary && publish(DEMO_MATCH_ID, summary))
+    .catch((err) => console.error("[summary]", err));
+});
 simulator.on("over", (over) => {
   leaderboard(DEMO_MATCH_ID)
     .then((rows) => {
