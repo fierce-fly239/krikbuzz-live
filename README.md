@@ -110,3 +110,19 @@ Send the token as `Authorization: Bearer <token>`. Wrong input is 400, no login 
 
 Models: Gemini Flash-Lite, with Groq (gpt-oss) as backup. On Gemini's free plan Google may use what is sent to improve its
 products. Voice questions are turned into text by the browser's own speech service.
+
+## AI usage log
+
+I directed this project and used Claude Code as my coding tool, as the rules allow.
+
+**My part:** I picked the track and level, signed off the stack and hosting, set the rules for the build (free services
+only, no secrets in the repo, nothing called done until it is checked), set up the accounts and keys, and decided what
+shipped.
+
+**Where AI helped:** writing code, tests and docs, and finding bugs.
+
+**How it was checked:** 134 unit and API tests, 10 contract tests, a 50-fan test on the live link, and a separate code
+review. Every bug is in [BUILD_LOG.md](BUILD_LOG.md).
+
+**Where AI is not trusted:** scores, points and the scorecard never come from a model. Anything a model writes about the
+match is checked by code before a fan sees it.
