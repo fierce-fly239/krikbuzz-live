@@ -7,6 +7,7 @@ import { findMatch } from "./balls.js";
 import { migrate, pool } from "./db.js";
 import { seedDemoUsers } from "./auth.js";
 import { attachHub, publish } from "./hub.js";
+import { sendWicketAlerts } from "./alerts.js";
 import { leaderboard } from "./predictions.js";
 import { DEMO_MATCH_ID, simulator } from "./simulator.js";
 import type { LeaderboardMessage } from "../shared/messages.js";
@@ -19,6 +20,7 @@ const server = createServer(createApp());
 const closeHub = attachHub(server);
 simulator.on("ball", (ball) => {
   publish(ball.matchId, ball); // first the score, then the words
+  if (ball.wicketKind) sendWicketAlerts(ball).catch((err) => console.error("[alerts]", err));
   commentate(ball)
     .then((line) => publish(ball.matchId, line))
     .catch((err) => console.error("[commentary]", err));

@@ -7,7 +7,9 @@
     "dev:client": "vite",
     "build": "tsc -p tsconfig.json && cp src/server/schema.sql dist/server/ && tsc -p client/tsconfig.json && vite build",
     "start": "node dist/server/index.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:contract": "CONTRACT_URL=${CONTRACT_URL:-http://localhost:3000} vitest run tests/contract.test.ts",
+    "live-check": "tsx scripts/live-check.ts"
   },
   "type": "module",
   "dependencies": {
@@ -15,6 +17,7 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "web-push": "^4.0.0",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
@@ -25,6 +28,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "react": "^19.3.1",

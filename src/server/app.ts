@@ -1,6 +1,7 @@
 import express from "express";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { alertsRouter } from "./routes/alerts.js";
 import { askRouter } from "./routes/ask.js";
 import { authRouter } from "./routes/auth.js";
 import { chatRouter } from "./routes/chat.js";
@@ -15,6 +16,12 @@ export function createApp() {
   app.disable("x-powered-by");
   // Render's proxy adds the caller's address; without this every fan would look like the proxy.
   app.set("trust proxy", true);
+  app.use((_req, res, next) => {
+    // Only our own scripts run, so a script smuggled into a page can't read a fan's login token.
+    res.set("Content-Security-Policy", "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+    res.set("X-Content-Type-Options", "nosniff");
+    next();
+  });
   app.use(express.json({ limit: "10kb" }));
 
   app.get("/api/health", (_req, res) => {
@@ -25,6 +32,7 @@ export function createApp() {
   app.use("/api/matches", predictionsRouter);
   app.use("/api/matches", chatRouter);
   app.use("/api/matches", askRouter);
+  app.use("/api", alertsRouter);
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });
   });

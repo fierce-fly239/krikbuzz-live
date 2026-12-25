@@ -78,3 +78,12 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chat_by_match ON chat_messages (match_id, id DESC);
+
+-- Browsers that asked for wicket alerts. The endpoint is the browser's own push address, not tied to a user.
+CREATE TABLE IF NOT EXISTS wicket_alerts (
+  endpoint   TEXT PRIMARY KEY,
+  match_id   TEXT NOT NULL REFERENCES matches(id),
+  p256dh     TEXT NOT NULL,
+  auth       TEXT NOT NULL,
+  until_loop INT NOT NULL        -- the demo match never ends, so alerts stop by themselves after this replay
+);
