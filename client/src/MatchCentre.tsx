@@ -5,6 +5,7 @@ import {
 } from "../../src/shared/cricket";
 import type { BallMessage, SummaryMessage } from "../../src/shared/messages";
 import type { User } from "./api";
+import { Alerts } from "./Alerts";
 import { Ask } from "./Ask";
 import { Chat } from "./Chat";
 import { Leaderboard, Predict } from "./Predict";
@@ -17,6 +18,8 @@ const STATUS_TEXT: Record<FeedStatus, string> = {
   reconnecting: "Reconnecting…",
   error: "Offline",
 };
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 interface Props { matchId: string; user: User | null; onLogin: () => void }
 
@@ -47,6 +50,10 @@ export function MatchCentre({ matchId, user, onLogin }: Props) {
           <span className={`pill pill-${status}`}>{STATUS_TEXT[status]}</span>
         </div>
         {current ? <ScoreLine card={card} inn={current} /> : <p className="muted">The match is about to start.</p>}
+        {status === "reconnecting" && data.balls.length > 0 && (
+          <p className="stale" role="status">No connection. This is the score at {clock(data.balls.at(-1)!.at)}; it catches up by itself.</p>
+        )}
+        {current && <Alerts matchId={matchId} loop={data.balls[0].loop} />}
       </section>
       {current && (
         <>
