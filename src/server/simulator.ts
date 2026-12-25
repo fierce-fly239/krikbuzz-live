@@ -142,6 +142,10 @@ class Simulator extends EventEmitter<{ ball: [BallMessage]; over: [FinishedOver]
 
     const { message, finishedOver } = await recordBall({
       matchId: DEMO_MATCH_ID, loop: this.loop, scriptIdx: this.idx, over, ball, delivery: d, inn,
+    }).catch(async (err) => {
+      // The ball may have been stored even though the answer got lost, so ask the database where we are.
+      await this.resume().catch(logError);
+      throw err;
     });
 
     this.card = next;

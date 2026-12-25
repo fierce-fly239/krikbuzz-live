@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
+import type { PoolClient } from "pg";
 import { pool } from "../../src/server/db";
 import { simulator } from "../../src/server/simulator";
 import { dbUp } from "./helpers";
@@ -26,4 +27,23 @@ describe.skipIf(!free)("simulator recovery", () => {
     const [after] = await simulator.bowl(1);
     expect(after.seq).toBeGreaterThan(before.seq);
   }, 25_000);
+
+  it("goes on when a ball was stored but the database's answer got lost", async () => {
+    const realConnect = pool.connect.bind(pool) as () => Promise<PoolClient>;
+    vi.spyOn(pool, "connect").mockImplementationOnce((async () => {
+      const client = await realConnect();
+      const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+      client.query = (async (...args: unknown[]) => {
+        const result = await query(...args);
+        if (args[0] !== "COMMIT") return result;
+        client.query = query as never;
+        throw new Error("answer lost");
+      }) as never;
+      return client;
+    }) as never);
+    await expect(simulator.bowl(1)).rejects.toThrow("answer lost");
+    const { rows } = await pool.query("SELECT last_seq FROM matches WHERE id = 'demo'");
+    const [next] = await simulator.bowl(1);
+    expect(next.seq).toBe(Number(rows[0].last_seq) + 1);
+  });
 });
