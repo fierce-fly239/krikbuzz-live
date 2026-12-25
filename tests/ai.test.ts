@@ -69,6 +69,7 @@ describe("commentary check", () => {
     ["a wicket that wasn't", () => [`${single.batter} is caught!`, single] as const],
     ["a wicket left out", () => [`${out.bowler} keeps it tight.`, out] as const],
     ["a shot the data doesn't have", () => [`${four.batter} drives through the covers for four!`, four] as const],
+    ["a real player at the start", () => [`Dhoni takes ${single.bowler} for a single.`, single] as const],
     ["a dot ball told like a wicket", () => [`${dot.bowler} traps ${dot.batter}!`, dot] as const],
     ["a shot for a single", () => [`${single.batter} nudges ${single.bowler} for a single.`, single] as const],
     ["a made-up milestone", () => [`${four.batter} brings up his 50 with a four!`, four] as const],

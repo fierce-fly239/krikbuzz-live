@@ -8,6 +8,14 @@ const NUMBER_WORDS: Record<string, number> = {
   duck: 0,
 };
 
+// The first word of a sentence always has a capital, so a stranger's name there can't be spotted by its shape.
+// These are the ones a model is likely to bring in from real cricket.
+const REAL_PLAYERS = new Set(
+  ("ashwin babar bairstow boult buttler bumrah chahal cummins dhawan dhoni dravid gambhir ganguly gavaskar gayle gill hardik jadeja jaiswal "
+    + "kohli kuldeep kumble lara maxwell miandad msd narine pandya pollard ponting rabada raina rashid rohit russell sachin sehwag shami siraj "
+    + "smith starc stokes suryakumar tendulkar virat wasim warne warner williamson yuvraj").split(" "),
+);
+
 const words = (text: string) => text.toLowerCase().match(/\p{L}+/gu) ?? [];
 
 export function numbersIn(text: string): number[] {
@@ -39,6 +47,7 @@ export function isGrounded(text: string, facts: string[], players: string[]): bo
     if (numbersIn(sentence).some((n) => !allowed.has(n))) return false;
     // A capital letter in mid-sentence is a name: it has to be one we know.
     const names = [...sentence.trim().matchAll(/(?<=\S\s+["'(]*)\p{Lu}\p{L}+/gu)].map((m) => m[0].toLowerCase());
+    if (words(sentence).some((w) => REAL_PLAYERS.has(w) && !known.has(w))) return false;
     if (names.some((n) => !known.has(n) && !Object.hasOwn(NUMBER_WORDS, n))) return false;
   }
   return true;

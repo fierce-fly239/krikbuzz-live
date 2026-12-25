@@ -103,7 +103,7 @@ Send the token as `Authorization: Bearer <token>`. Wrong input is 400, no login 
 
 | Used for | What it gets | What checks it | If it fails |
 |---|---|---|---|
-| Commentary | One ball's data | Every number and name must be in the data; invented shots and outcomes are refused | Plain line |
+| Commentary | One ball's data | Every number and player must be in the data; invented shots and outcomes are refused | Plain line |
 | Ask the match | A fact sheet of this match and the question | Same check, per player; otherwise it refuses | "Can't work that out right now" |
 | Innings summary | The innings' figures | Same check, and exactly 3 highlights | Summary built from the figures |
 | Chat moderation | The message text only, never who wrote it | The word list runs first and always | Word list alone |
