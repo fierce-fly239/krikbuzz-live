@@ -61,3 +61,20 @@ Every bug hit while building, what broke, why, and the fix.
 - **Two dot balls in a row showed the same commentary line.** Lines are cached by the ball's facts, and those two balls
   had identical facts. Seen on the live page. Fix: the ball's position is part of the cache key; a test checks that all
   243 balls have different keys.
+
+## 25 Dec 2026
+
+- **A fan on a slow phone could be cut off in the middle of a long replay.** The hub drops a fan with more than 1 MB
+  waiting to be sent, and the replay sent every page at once, so a few hours of missed balls could pass that limit.
+  Found while re-reading the hub before the 50-fan test. Fix: the replay sends 500 balls, waits until they have left,
+  then reads the next 500.
+- **`/balls?since=` stopped at 1,000 balls.** The brief says every ball after `since`. Fix: the answer is written out page
+  by page, so it is complete without holding a day of balls in memory. Covered by a test with 1,511 balls.
+- **A phone that slept could show an old score as "Live".** After a network change the socket can look open while nothing
+  arrives. Fix: the client pings every 10 s and reconnects when it has heard nothing for 25 s, or at once when the fan
+  comes back to the app.
+- **The push library had no default export.** `web-push` 4 only has named exports, but its type package still describes
+  version 3, so TypeScript was happy and the server would have crashed on the first wicket. A test caught it. Fix: named
+  imports.
+- **The reconnect check failed because of the check itself.** After a reconnect the script kept the old socket, so the new
+  one was never dropped and its balls were counted twice. Fix in `scripts/live-check.ts`; the server was right.
