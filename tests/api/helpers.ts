@@ -27,6 +27,7 @@ export async function startApi() {
   let idx = 0;
 
   return {
+    base,
     matchId,
     async user(role: Role = "fan"): Promise<{ id: number; token: string }> {
       const { rows } = await pool.query<AuthUser>(
@@ -62,6 +63,7 @@ export async function startApi() {
       ws.on("message", (raw) => messages.push(JSON.parse(raw.toString())));
       await new Promise((done, fail) => ws.once("open", done).once("error", fail));
       return {
+        ws,
         messages,
         async waitFor(type: string, count = 1) {
           const got = () => messages.filter((m) => m.type === type);

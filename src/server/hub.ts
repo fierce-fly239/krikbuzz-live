@@ -65,6 +65,8 @@ function reject(socket: Duplex, status: number, text: string) {
  */
 export function attachHub(server: Server): () => void {
   server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    // Without a listener, a caller that hangs up while we look up the match would crash the server.
+    socket.on("error", () => socket.destroy());
     void (async () => {
       const url = new URL(req.url ?? "/", "http://localhost");
       if (url.pathname !== "/ws") return reject(socket, 404, "Not Found");
@@ -119,14 +121,14 @@ async function onConnect(ws: WebSocket, matchId: string, since: number | null, l
   ws.on("error", () => ws.terminate());
   ws.on("message", (raw) => {
     fan.alive = true;
-    let msg: { type?: unknown };
+    let msg: { type?: unknown } | null; // "null" is valid JSON too
     try {
       msg = JSON.parse(raw.toString());
     } catch {
       return;
     }
     // Browsers can't send WebSocket pings, so the client sends this every 30 s to keep proxies from idling us out.
-    if (msg.type === "ping") ws.send(JSON.stringify({ type: "pong" }));
+    if (msg?.type === "ping") ws.send(JSON.stringify({ type: "pong" }));
   });
 
   ws.send(JSON.stringify({ type: "hello", matchId, lastSeq: lastSeqAtConnect, since }));

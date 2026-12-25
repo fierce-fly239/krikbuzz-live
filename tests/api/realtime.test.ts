@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { connect } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../../src/server/db";
 import { dbUp, startApi } from "./helpers";
@@ -27,6 +29,27 @@ describe.skipIf(!dbUp)("realtime hub", () => {
     expect(seqs(await s.waitFor("ball", 3))).toEqual([7, 8, 9]);
     api.publish((await api.bowl(0)).message);
     expect(seqs(await s.waitFor("ball", 4))).toEqual([7, 8, 9, 10]);
+  });
+
+  it("survives odd messages and callers that hang up during the handshake", async () => {
+    const s = await api.socket();
+    for (const odd of ["null", "1", "[]", "{", '{"type":"ping"}']) s.ws.send(odd);
+    expect(await s.waitFor("pong")).toHaveLength(1);
+
+    const { hostname, port } = new URL(api.base);
+    for (let i = 0; i < 20; i++) {
+      const raw = connect(Number(port), hostname);
+      raw.on("error", () => undefined);
+      await once(raw, "connect");
+      raw.write(`GET /ws?matchId=${api.matchId} HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`);
+      setTimeout(() => raw.resetAndDestroy(), i % 4);
+    }
+    await new Promise((r) => setTimeout(r, 200));
+    expect((await api.call("GET", "/balls?since=0")).status).toBe(200);
+  });
+
+  it("refuses a body that is too large", async () => {
+    expect((await api.call("POST", "/ask", undefined, { question: "x".repeat(20_000) })).status).toBe(413);
   });
 
   it("replays a long absence in full, with balls bowled meanwhile still in order", async () => {
