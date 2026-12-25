@@ -78,3 +78,13 @@ Every bug hit while building, what broke, why, and the fix.
   imports.
 - **The reconnect check failed because of the check itself.** After a reconnect the script kept the old socket, so the new
   one was never dropped and its balls were counted twice. Fix in `scripts/live-check.ts`; the server was right.
+- **One WebSocket message could crash the server for everyone.** Sending the text `null` is valid JSON, and reading `.type`
+  of it threw inside an event handler. A caller that hung up during the handshake could do the same, because that socket
+  had no error listener. Found in a review of the finished code. Fix: both handled; a test sends odd messages and cuts 20
+  handshakes short.
+- **The match could freeze if the database's answer to one ball got lost.** The ball was stored but the simulator thought
+  it was not, so it tried to store the same ball again and hit the unique key every 3 s. Fix: after any error it reads the
+  last stored ball again. Covered by a test that loses the answer to a `COMMIT`.
+- **Smaller ones from the same review.** A real player's name at the start of a sentence passed the AI check. An over the
+  chase never reached counted as a wrong prediction. A body over 10 KB got 500 instead of 413. Opening an API address in
+  the browser replaced the saved offline page. Sign-up had no limit. All fixed.

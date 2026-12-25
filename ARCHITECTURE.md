@@ -89,7 +89,8 @@ because of a check in code. Both cases are tests in `tests/api/predictions.test.
 2. **The model sees only a fact sheet** made from this match, and is told to reply `CANNOT_ANSWER` for anything else.
 3. **The reply is checked by code** (`src/server/ai/grounding.ts`). Every number, in digits or words, must be in the facts.
    In a sentence about a player it must be in *that player's* facts, so one batter's runs can't be given to another. A name
-   that isn't in the match fails too. A reply that fails becomes a refusal.
+   that isn't in the match fails too: inside a sentence by its capital letter, at the start of one by a list of real
+   cricketers. A reply that fails becomes a refusal.
 4. Commentary is also checked against the ball: no "four" for a single, no wicket words for a dot ball, and no shots or
    field positions, because the data has none.
 
@@ -112,7 +113,7 @@ night". The prompt asks for no opinions, and the common questions avoid the mode
 **Two servers during a deploy.** The host starts the new one before stopping the old one. Only the holder of a Postgres
 advisory lock bowls; the other waits and takes over from the last stored ball.
 
-**Limits.** Login 20 tries a minute per address and account, Ask 20 a minute per address, chat 5 per 10 s per fan. The
+**Limits.** Sign-up 100 per 10 minutes per address, login 20 tries a minute per address and account, Ask 20 a minute per address, chat 5 per 10 s per fan. The
 address comes from a proxy header that a determined caller can fake, so these limits stop accidents and simple abuse, not
 a real attack.
 
