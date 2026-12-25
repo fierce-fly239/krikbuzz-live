@@ -33,7 +33,7 @@ export function isFaithful(line: string, b: BallMessage): boolean {
   if (has(/\b(six|maximum)\b/i) && b.runsBat !== 6) return false;
   if (has(/\bfour\b/i) && b.runsBat !== 4) return false;
   if (has(/\bboundary\b/i) && b.runsBat < 4) return false;
-  if (has(/\b(wicket|dismiss\w*|departs?|caught|catch|lbw|stumped|stumping)\b/i) && !b.wicketKind) return false;
+  if (has(/\b(wicket|dismiss\w*|departs?|caught|catch|lbw|stumped|stumping|trap\w*)\b/i) && !b.wicketKind) return false;
   if (b.playerOut && !has(/\b(out|wicket|gone|dismiss\w*|departs?|falls?|bowled|caught|lbw|stumped|strikes?)\b/i)) return false;
   return isGrounded(line, ballFacts(b), [b.batter, b.bowler, ...(b.fielder ? [b.fielder] : [])]);
 }

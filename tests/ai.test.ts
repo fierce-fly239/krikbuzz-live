@@ -54,6 +54,7 @@ describe("commentary check", () => {
   const balls = demoBalls();
   const four = balls.find((b) => b.runsBat === 4)!;
   const single = balls.find((b) => b.runsBat === 1 && !b.extraType)!;
+  const dot = balls.find((b) => b.runsBat === 0 && !b.extraType && !b.wicketKind)!;
   const out = balls.find((b) => b.wicketKind === "bowled")!;
 
   it("accepts lines that stick to the ball", () => {
@@ -68,6 +69,7 @@ describe("commentary check", () => {
     ["a wicket that wasn't", () => [`${single.batter} is caught!`, single] as const],
     ["a wicket left out", () => [`${out.bowler} keeps it tight.`, out] as const],
     ["a shot the data doesn't have", () => [`${four.batter} drives through the covers for four!`, four] as const],
+    ["a dot ball told like a wicket", () => [`${dot.bowler} traps ${dot.batter}!`, dot] as const],
     ["a shot for a single", () => [`${single.batter} nudges ${single.bowler} for a single.`, single] as const],
     ["a made-up milestone", () => [`${four.batter} brings up his 50 with a four!`, four] as const],
     ["another player", () => [`Lovely four, says Sachin Tendulkar!`, four] as const],
