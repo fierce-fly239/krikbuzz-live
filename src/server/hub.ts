@@ -21,7 +21,7 @@ const HEARTBEAT_MS = 30_000;
 // A fan this far behind on a slow phone gets dropped and replays on reconnect, instead of eating server memory.
 const MAX_BUFFERED_BYTES = 1_000_000;
 
-// About 250 KB, well under the limit above.
+// About 200 KB, well under the limit above.
 const REPLAY_PAGE = 500;
 
 const rooms = new Map<string, Set<Fan>>();

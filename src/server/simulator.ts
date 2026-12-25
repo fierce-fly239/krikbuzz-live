@@ -189,4 +189,3 @@ function logError(err: unknown) {
 }
 
 export const simulator = new Simulator();
-export const demoScript = script;

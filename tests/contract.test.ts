@@ -43,6 +43,8 @@ describe.skipIf(!BASE)(`contract at ${BASE}`, { timeout: 40_000 }, () => {
   beforeAll(async () => {
     fan = await login("fan@krikbuzz.demo", process.env.FAN_PASSWORD ?? "fan-demo-123");
     admin = await login("admin@krikbuzz.demo", process.env.ADMIN_PASSWORD ?? "admin-demo-123");
+    // A server started a moment ago has hardly bowled yet.
+    if ((await get("/matches/demo")).body.match.lastSeq < 12) await post("/matches/demo/simulate", { balls: 12 }, admin);
   });
 
   it("GET /api/health", async () => {
@@ -119,7 +121,7 @@ describe.skipIf(!BASE)(`contract at ${BASE}`, { timeout: 40_000 }, () => {
     const top = (await post("/matches/demo/ask", { question: "who is the top scorer?" })).body.answer;
     expect(top).toMatch(/top scorer|no runs|no balls/i);
     const refusal = (await post("/matches/demo/ask", { question: "What is Sachin Tendulkar's highest score?" })).body.answer;
-    expect(refusal).toMatch(/can't answer/i);
+    expect(refusal).toMatch(/can't (answer|work)/i); // the second one when no AI key is set
     expect((await post("/matches/demo/ask", { question: "" })).status).toBe(400);
   });
 

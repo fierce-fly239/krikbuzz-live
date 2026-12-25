@@ -119,7 +119,7 @@ a real attack.
 ## What breaks first at 100,000 fans
 
 **The single hub process.** Each ball means 100,000 socket writes from one thread, on a server with a fraction of a CPU.
-A ball of about 450 bytes to 100,000 fans is 45 MB every 3 s, which is 120 Mbit/s for balls alone. Long before that, the
+A ball of about 400 bytes to 100,000 fans is 40 MB every 3 s, which is over 100 Mbit/s for balls alone. Long before that, the
 last fan would get the ball later than 1 s, and open sockets would fill the 512 MB of memory.
 
 In the order things would fail, and what I would do:
