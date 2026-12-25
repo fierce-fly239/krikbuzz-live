@@ -1,15 +1,14 @@
-$ npm run live-check   (25 Dec 2026, 14:08 IST, 50 fans on one laptop in India, server in Render's free plan)
+$ npm run live-check   (25 Dec 2026, 14:16 IST, 50 fans from one laptop in India, Render free plan)
 https://krikbuzz-live-woiv.onrender.com
-50 fans connected, watching for 45 s from ball 27342
-Balls bowled while watching: 38, deliveries expected: 1900, missing: 0, all in order: true
-First fan to last fan: median 17 ms, worst 78 ms
-Stored in the database to reaching the last fan: median 239 ms, worst 455 ms (needs this computer's clock to be right)
+50 fans connected, watching for 45 s from ball 27510
+Balls bowled while watching: 20, deliveries expected: 1000, missing: 0, all in order: true
+First fan to last fan: median 15 ms, worst 129 ms
+Stored in the database to reaching the last fan: median 239 ms, worst 410 ms (needs this computer's clock to be right)
 Reconnects: 46 drops by 10 fans, every missed ball replayed once and in order: true
 PASS
 
 $ CONTRACT_URL=https://krikbuzz-live-woiv.onrender.com npm run test:contract
- RUN  v5.1.2 /Users/fierce_fly239/Documents/India AI Open/krikbuzz-live
  Test Files  1 passed (1)
       Tests  10 passed (10)
-   Start at  14:08:46
-   Duration  19.08s (tests 100%)
+   Start at  14:16:17
+   Duration  14.85s (tests 100%)

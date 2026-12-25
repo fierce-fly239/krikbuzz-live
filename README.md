@@ -75,8 +75,8 @@ npm run live-check      # 50 fans + reconnects against the live link, about a mi
 
 `test:contract` uses http://localhost:3000; set `CONTRACT_URL` to test another address.
 
-Live link, 25 Dec 2026 ([full output](docs/live-check.txt)): 38 balls to 50 fans, 1,900 of 1,900 delivered, the last fan
-455 ms after the ball was stored at worst. 46 dropped connections, every missed ball replayed once and in order.
+Live link, 25 Dec 2026 ([full output](docs/live-check.txt)): 20 balls to 50 fans, 1,000 of 1,000 delivered, the last fan
+410 ms after the ball was stored at worst. 46 dropped connections, every missed ball replayed once and in order.
 Contract: 10 of 10.
 
 ## API
