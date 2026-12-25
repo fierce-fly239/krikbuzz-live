@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ask } from "../ai/ask.js";
 import { latestSummary } from "../ai/summary.js";
 import { findMatch } from "../balls.js";
-import { HttpError } from "../errors.js";
+import { tooMany } from "../errors.js";
 import { createRateLimiter } from "../rateLimit.js";
 
 export const askRouter = Router();
@@ -17,11 +17,7 @@ askRouter.post("/:id/ask", async (req, res) => {
   const { question } = askBody.parse(req.body);
   const match = await findMatch(req.params.id);
   const waitMs = hitAsk(req.ip ?? "unknown");
-  if (waitMs > 0) {
-    const seconds = Math.ceil(waitMs / 1000);
-    res.set("Retry-After", String(seconds));
-    throw new HttpError(429, `That's a lot of questions! Try again in ${seconds} s`);
-  }
+  if (waitMs > 0) throw tooMany(res, waitMs, "That's a lot of questions!");
   res.json({ answer: await ask(match, question) });
 });
 

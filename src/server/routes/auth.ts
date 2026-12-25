@@ -2,7 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "../db.js";
 import { checkPassword, hashPassword, requireAuth, signToken, type AuthUser } from "../auth.js";
-import { HttpError } from "../errors.js";
+import { HttpError, tooMany } from "../errors.js";
+import { createRateLimiter } from "../rateLimit.js";
 import { hasBannedWord } from "../wordlist.js";
 
 const signupBody = z.object({
@@ -16,6 +17,9 @@ const loginBody = z.object({
 });
 
 export const authRouter = Router();
+
+// Slows down password guessing. Per address and account, so nobody can lock another fan out.
+const hitLogin = createRateLimiter(20, 60_000);
 
 authRouter.post("/signup", async (req, res) => {
   const { email, password, name } = signupBody.parse(req.body);
@@ -32,6 +36,8 @@ authRouter.post("/signup", async (req, res) => {
 
 authRouter.post("/login", async (req, res) => {
   const { email, password } = loginBody.parse(req.body);
+  const waitMs = hitLogin(`${req.ip} ${email}`);
+  if (waitMs > 0) throw tooMany(res, waitMs, "Too many login tries.");
   const { rows } = await pool.query<AuthUser & { password_hash: string }>(
     "SELECT id, email, name, role, password_hash FROM users WHERE email = $1",
     [email],

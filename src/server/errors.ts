@@ -1,4 +1,4 @@
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, Response } from "express";
 import { ZodError } from "zod";
 
 export class HttpError extends Error {
@@ -7,7 +7,15 @@ export class HttpError extends Error {
   }
 }
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+/** A 429 that says how long to wait, in the message and in the Retry-After header. */
+export function tooMany(res: Response, waitMs: number, message: string): HttpError {
+  const seconds = Math.ceil(waitMs / 1000);
+  res.set("Retry-After", String(seconds));
+  return new HttpError(429, `${message} Try again in ${seconds} s`);
+}
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) return next(err); // too late to answer: Express closes the connection
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message });
   } else if (err instanceof ZodError) {

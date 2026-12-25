@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../auth.js";
 import { findMatch } from "../balls.js";
 import { postChat, recentChat } from "../chat.js";
-import { HttpError } from "../errors.js";
+import { tooMany } from "../errors.js";
 import { createRateLimiter } from "../rateLimit.js";
 
 export const chatRouter = Router();
@@ -17,11 +17,7 @@ chatRouter.post("/:id/chat", requireAuth, async (req, res) => {
   const { text } = chatBody.parse(req.body);
   const match = await findMatch(String(req.params.id));
   const waitMs = hitChat(req.user!.id);
-  if (waitMs > 0) {
-    const seconds = Math.ceil(waitMs / 1000);
-    res.set("Retry-After", String(seconds));
-    throw new HttpError(429, `Slow down: 5 messages per 10 seconds. Try again in ${seconds} s`);
-  }
+  if (waitMs > 0) throw tooMany(res, waitMs, "Slow down: 5 messages per 10 seconds.");
   res.status(201).json({ message: await postChat(match.id, req.user!, text) });
 });
 
