@@ -42,15 +42,22 @@ export function toMessage(r: BallRow): BallMessage {
   };
 }
 
-export const BALLS_PAGE = 1000;
+const PAGE = 1000;
 
-/** Balls after `since`, oldest first, at most `limit`. */
-export async function ballsSince(matchId: string, since: number, limit = BALLS_PAGE): Promise<BallMessage[]> {
-  const { rows } = await pool.query<BallRow>(
-    "SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
-    [matchId, since, limit],
-  );
-  return rows.map(toMessage);
+/**
+ * Every ball after `since`, oldest first, a page at a time.
+ * The next page is read only when the caller asks for it, so a day of balls never sits in memory at once.
+ */
+export async function* ballsAfter(matchId: string, since: number, pageSize = PAGE): AsyncGenerator<BallMessage[]> {
+  for (let cursor = since; ; ) {
+    const { rows } = await pool.query<BallRow>(
+      "SELECT * FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3",
+      [matchId, cursor, pageSize],
+    );
+    if (rows.length) yield rows.map(toMessage);
+    if (rows.length < pageSize) return;
+    cursor = Number(rows[rows.length - 1].seq);
+  }
 }
 
 export interface MatchRow { id: string; title: string; team_a: string; team_b: string; last_seq: string }

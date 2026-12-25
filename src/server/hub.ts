@@ -1,7 +1,8 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
+import { setTimeout as sleep } from "node:timers/promises";
 import { WebSocketServer, WebSocket } from "ws";
-import { BALLS_PAGE, ballsSince, getMatch } from "./balls.js";
+import { ballsAfter, getMatch } from "./balls.js";
 
 /** Any message the hub fans out. Only balls carry a seq that must arrive in order. */
 export interface HubMessage { type: string; seq?: number }
@@ -19,6 +20,9 @@ interface Fan {
 const HEARTBEAT_MS = 30_000;
 // A fan this far behind on a slow phone gets dropped and replays on reconnect, instead of eating server memory.
 const MAX_BUFFERED_BYTES = 1_000_000;
+
+// About 250 KB, well under the limit above.
+const REPLAY_PAGE = 500;
 
 const rooms = new Map<string, Set<Fan>>();
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 });
@@ -48,12 +52,6 @@ function deliver(fan: Fan, message: HubMessage, data = JSON.stringify(message)):
     return;
   }
   fan.ws.send(data);
-}
-
-export function fanCount(): number {
-  let n = 0;
-  for (const fans of rooms.values()) n += fans.size;
-  return n;
 }
 
 function reject(socket: Duplex, status: number, text: string) {
@@ -141,13 +139,12 @@ async function catchUp(fan: Fan): Promise<void> {
   fan.replaying = true;
   try {
     let replayed = 0;
-    let cursor = fan.lastSeq;
-    for (;;) {
-      const page = await ballsSince(fan.matchId, cursor, BALLS_PAGE);
+    for await (const page of ballsAfter(fan.matchId, fan.lastSeq, REPLAY_PAGE)) {
       for (const ball of page) deliver(fan, ball);
       replayed += page.length;
-      if (page.length < BALLS_PAGE || ws.readyState !== WebSocket.OPEN) break;
-      cursor = page[page.length - 1].seq;
+      // A slow phone sets the pace. If it is gone, the heartbeat closes the socket and this ends.
+      while (ws.bufferedAmount > 0 && ws.readyState === WebSocket.OPEN) await sleep(20);
+      if (ws.readyState !== WebSocket.OPEN) return;
     }
     for (const message of fan.pending) deliver(fan, message);
     ws.send(JSON.stringify({ type: "synced", replayed, lastSeq: fan.lastSeq }));

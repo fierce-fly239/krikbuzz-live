@@ -1,8 +1,10 @@
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { Router } from "express";
 import { z } from "zod";
 import { buildScorecard, formatOvers, runRate } from "../../shared/cricket.js";
 import { requireAuth, requireRole } from "../auth.js";
-import { BALLS_PAGE, ballsSince, currentLoopBalls, findMatch, type MatchRow } from "../balls.js";
+import { ballsAfter, currentLoopBalls, findMatch, type MatchRow } from "../balls.js";
 import { HttpError } from "../errors.js";
 import { pool } from "../db.js";
 import { simulator, DEMO_MATCH_ID } from "../simulator.js";
@@ -45,17 +47,27 @@ matchesRouter.get("/:id", async (req, res) => {
   res.json({ match: { ...info, lastSeq: balls.at(-1)?.seq ?? info.lastSeq }, scorecard: buildScorecard(info.teams, balls), balls });
 });
 
+async function* ballsJson(matchId: string, since: number) {
+  yield '{"balls":[';
+  let first = true;
+  for await (const page of ballsAfter(matchId, since)) {
+    yield (first ? "" : ",") + page.map((ball) => JSON.stringify(ball)).join(",");
+    first = false;
+  }
+  yield "]}";
+}
+
 const sinceQuery = z.object({
   since: z.coerce.number().int("since must be a whole number").min(0, "since can't be negative").default(0),
 });
 
-/** Every ball after `since`, oldest first. Pages of 1000: if `more` is true, ask again from the last seq. */
+/** Every ball after `since`, oldest first. Written out page by page, at the speed the caller reads it. */
 matchesRouter.get("/:id/balls", async (req, res) => {
   const { since } = sinceQuery.parse(req.query);
   const match = await findMatch(req.params.id);
-  const balls = await ballsSince(match.id, since, BALLS_PAGE + 1);
-  const more = balls.length > BALLS_PAGE;
-  res.json({ balls: more ? balls.slice(0, BALLS_PAGE) : balls, more });
+  await pipeline(Readable.from(ballsJson(match.id, since)), res.type("json")).catch((err) => {
+    if (err.code !== "ERR_STREAM_PREMATURE_CLOSE") throw err; // the caller hung up: nothing to answer
+  });
 });
 
 const simulateBody = z.object({
