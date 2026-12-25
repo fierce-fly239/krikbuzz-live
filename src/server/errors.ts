@@ -22,6 +22,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
     res.status(400).json({ error: err.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") });
   } else if (err?.type === "entity.parse.failed") {
     res.status(400).json({ error: "Body must be valid JSON" });
+  } else if (err?.status >= 400 && err.status < 500) {
+    res.status(err.status).json({ error: err.status === 413 ? "That is too long" : "Bad request" });
   } else {
     console.error(err);
     res.status(500).json({ error: "Something went wrong" });

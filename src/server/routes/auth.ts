@@ -18,11 +18,15 @@ const loginBody = z.object({
 
 export const authRouter = Router();
 
+// Generous, because a whole college can share one address.
+const hitSignup = createRateLimiter(100, 10 * 60_000);
 // Slows down password guessing. Per address and account, so nobody can lock another fan out.
 const hitLogin = createRateLimiter(20, 60_000);
 
 authRouter.post("/signup", async (req, res) => {
   const { email, password, name } = signupBody.parse(req.body);
+  const waitMs = hitSignup(req.ip ?? "unknown");
+  if (waitMs > 0) throw tooMany(res, waitMs, "Too many new accounts from here.");
   // Names show up in chat and on the leaderboard, so they follow the chat rules.
   if (hasBannedWord(name)) throw new HttpError(422, "Please pick a different name");
   const { rows } = await pool.query<AuthUser>(

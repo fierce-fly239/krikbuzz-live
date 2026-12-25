@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
-  if (request.mode === "navigate") event.respondWith(networkFirst(request, "/"));
+  if (request.mode === "navigate" && !url.pathname.startsWith("/api/")) event.respondWith(networkFirst(request, "/"));
   else if (MATCH.test(url.pathname)) event.respondWith(networkFirst(request, url.pathname));
   else if (url.pathname.startsWith("/assets/")) event.respondWith(cacheFirst(request));
 });

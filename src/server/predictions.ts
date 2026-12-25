@@ -71,10 +71,11 @@ export async function scoreOver(client: PoolClient, matchId: string, o: OverRef)
   return { ...o, runs };
 }
 
+// Only scored overs count: an over the chase never reached is nobody's mistake.
 // Totals run across every replay of the demo match. Ties go to the fan who needed fewer predictions.
 const RANKED = `
   SELECT rank() OVER (ORDER BY t.points DESC, t.predictions)::int AS rank, t.user_id AS "userId", u.name, t.points, t.predictions, t.correct
-    FROM (SELECT user_id, coalesce(sum(points), 0)::int AS points, count(*)::int AS predictions,
+    FROM (SELECT user_id, coalesce(sum(points), 0)::int AS points, count(points)::int AS predictions,
                  (count(*) FILTER (WHERE points = 10))::int AS correct
             FROM predictions WHERE match_id = $1 GROUP BY user_id) t
     JOIN users u ON u.id = t.user_id`;

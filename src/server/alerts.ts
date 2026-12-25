@@ -32,7 +32,7 @@ export async function subscribe(matchId: string, s: Subscription): Promise<numbe
   const { rows } = await pool.query<{ until_loop: number }>(
     `INSERT INTO wicket_alerts (endpoint, match_id, p256dh, auth, until_loop)
      SELECT $1, $2, $3, $4, coalesce((SELECT loop FROM balls WHERE match_id = $2 ORDER BY seq DESC LIMIT 1), 1) + 1
-      WHERE (SELECT count(*) FROM wicket_alerts) < $5
+      WHERE (SELECT count(*) FROM wicket_alerts) < $5 OR EXISTS (SELECT 1 FROM wicket_alerts WHERE endpoint = $1)
      ON CONFLICT (endpoint) DO UPDATE SET match_id = $2, p256dh = $3, auth = $4, until_loop = excluded.until_loop
      RETURNING until_loop`,
     [s.endpoint, matchId, s.keys.p256dh, s.keys.auth, MAX_SUBSCRIBERS],
