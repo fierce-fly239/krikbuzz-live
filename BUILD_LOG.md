@@ -88,3 +88,12 @@ Every bug hit while building, what broke, why, and the fix.
 - **Smaller ones from the same review.** A real player's name at the start of a sentence passed the AI check. An over the
   chase never reached counted as a wrong prediction. A body over 10 KB got 500 instead of 413. Opening an API address in
   the browser replaced the saved offline page. Sign-up had no limit. All fixed.
+
+## 26 Dec 2026
+
+- **Ask refused questions the data can answer.** "Which bowler has the best figures?", "Who has hit the most sixes?", "How many
+  wides?" and "How many dot balls?" all got a refusal on the live link. No rule matched, so they went to the model, which may
+  not count or give opinions. Fix: these are now answered straight from the stored balls. A tie names every player level.
+- **The match paused for 80 seconds at 09:53.** The server log shows the database connection dropping. The app reconnected by
+  itself and went on from the next ball, with no seq skipped or used twice. No change needed: this is the retry fixed on 24 Dec
+  doing its job.

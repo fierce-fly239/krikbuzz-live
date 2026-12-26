@@ -121,7 +121,7 @@ shipped.
 
 **Where AI helped:** writing code, tests and docs, and finding bugs.
 
-**How it was checked:** 134 unit and API tests, 10 contract tests, a 50-fan test on the live link, and a separate code
+**How it was checked:** 139 unit and API tests, 10 contract tests, a 50-fan test on the live link, and a separate code
 review. Every bug is in [BUILD_LOG.md](BUILD_LOG.md).
 
 **Where AI is not trusted:** scores, points and the scorecard never come from a model. Anything a model writes about the
