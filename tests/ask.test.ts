@@ -14,11 +14,17 @@ describe("questions answered straight from the data", () => {
     expect(say(q)).toContain(`${best.name}: ${best.runs} run`);
   });
 
+  it.each(["who took the most wickets?", "Which bowler has the best figures?", "best bowling figures"])("%s", (q) => {
+    const top = [...first.bowlers, ...second.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+    expect(say(q)).toContain(top.name);
+  });
+
   it("keeps to the team or innings that was named", () => {
     const top1 = [...first.batters].sort((a, b) => b.runs - a.runs || a.balls - b.balls)[0];
     expect(say("top scorer for Bengaluru Blazers")).toContain(top1.name);
     expect(say("who was the top scorer in the first innings?")).toContain(top1.name);
     expect(say("best bowler for Bengaluru?")).toContain([...second.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0].name);
+    expect(say("best figures for Bengaluru?")).toBe(say("best bowler for Bengaluru?"));
     expect(say("What is the Bengaluru score?")).toContain(`${first.runs}/${first.wickets}`);
   });
 
@@ -33,6 +39,21 @@ describe("questions answered straight from the data", () => {
     expect(say("who is winning?")).toContain("no result yet");
     expect(say("What happened in the last over?")).toMatch(/^Over \d+ by .+ went for \d+ run/);
     expect(say("what happened on the last ball?")).toContain(m.balls.at(-1)!.batter);
+  });
+
+  it("counts wides, no-balls and dot balls", () => {
+    const count = (keep: (b: (typeof m.balls)[number]) => boolean) => m.balls.filter(keep).length;
+    expect(say("How many wides were bowled?")).toMatch(new RegExp(`^${count((b) => b.extraType === "wd")} wides? in this match`));
+    expect(say("how many no-balls so far?")).toMatch(new RegExp(`^${count((b) => b.extraType === "nb")} no-balls? in this match`));
+    expect(say("How many dot balls so far?")).toMatch(new RegExp(`^${count((b) => b.runsBat === 0 && b.extras === 0)} dot balls? in this match`));
+  });
+
+  it("names every batter level on the most sixes or fours", () => {
+    const all = [...first.batters, ...second.batters];
+    for (const [q, key] of [["Who has hit the most sixes?", "sixes"], ["who hit the most fours", "fours"]] as const) {
+      const most = Math.max(...all.map((b) => b[key]));
+      for (const b of all) expect(say(q)!.includes(b.name)).toBe(b[key] === most);
+    }
   });
 
   it("answers about one player", () => {

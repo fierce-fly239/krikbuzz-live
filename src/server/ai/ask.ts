@@ -28,6 +28,15 @@ type Rule = [pattern: RegExp, answer: (m: MatchFacts, scope: InningsCard[], name
 
 const top = <T>(rows: T[], order: (a: T, b: T) => number) => [...rows].sort(order)[0] as T | undefined;
 const sum = (innings: InningsCard[], key: "fours" | "sixes") => innings.flatMap((i) => i.batters).reduce((n, b) => n + b[key], 0);
+const ballsIn = (m: MatchFacts, scope: InningsCard[]) => m.balls.filter((b) => scope.some((i) => i.innings === b.innings));
+/** Names everyone level at the top, so a tie is never given to one player. */
+function mostHit(scope: InningsCard[], key: "fours" | "sixes", word: string): string {
+  const batters = scope.flatMap((i) => i.batters);
+  const most = Math.max(0, ...batters.map((b) => b[key]));
+  if (!most) return `No ${word} has been hit${where(scope)} yet.`;
+  const names = batters.filter((b) => b[key] === most).map((b) => b.name);
+  return `Most ${key}${where(scope)}: ${names.join(", ")}, with ${plural(most, word)}${names.length > 1 ? " each" : ""}.`;
+}
 const where = (scope: InningsCard[]) => (scope.length === 1 ? ` in the ${scope[0].battingTeam} innings` : " in this match");
 /** Questions about "now" are about the innings being played, unless a team or innings was named. */
 const latest = (scope: InningsCard[]) => scope.at(-1)!;
@@ -44,7 +53,7 @@ const RULES: Rule[] = [
     const b = top(scope.flatMap((i) => i.batters), byRuns)!;
     return `The top scorer${where(scope)} is ${batterFact(b)}.`;
   }],
-  [/\bmost wickets\b|\b(best|top|leading) bowler\b|\b(top|highest|leading) wicket ?taker\b/, (_m, scope) => {
+  [/\bmost wickets\b|\b(best|top|leading) bowler\b|\b(bowler (has|had|with) (the )?)?best (bowling )?figures\b|\b(top|highest|leading) wicket ?taker\b/, (_m, scope) => {
     const b = top(scope.flatMap((i) => i.bowlers), byWickets)!;
     return b.wickets ? `The best bowler${where(scope)} is ${bowlerFact(b)}.` : "No bowler has taken a wicket yet.";
   }],
@@ -59,6 +68,11 @@ const RULES: Rule[] = [
   [/\btarget\b|\b(runs )?(needed|required|need)\b( to win)?/, (m) =>
     m.card.target === null ? "There is no target yet: the first innings is still on." : `The target is ${m.card.target}. ${state(m)}`],
   [/\bwho (has |have |is )?(won|winning)\b|\bresult\b/, (m) => state(m)],
+  [/\bmost (sixes|6s)\b/, (_m, scope) => mostHit(scope, "sixes", "six")],
+  [/\bmost (fours|4s)\b/, (_m, scope) => mostHit(scope, "fours", "four")],
+  [/\bwides?\b( balls?)?/, (m, scope) => `${plural(ballsIn(m, scope).filter((b) => b.extraType === "wd").length, "wide")}${where(scope)}.`],
+  [/\bno balls?\b/, (m, scope) => `${plural(ballsIn(m, scope).filter((b) => b.extraType === "nb").length, "no-ball")}${where(scope)}.`],
+  [/\bdot balls?\b|\bdots\b/, (m, scope) => `${plural(ballsIn(m, scope).filter((b) => b.runsBat + b.extras === 0).length, "dot ball")}${where(scope)}.`],
   [/\b(sixes|6s)\b/, (_m, scope) => `${plural(sum(scope, "sixes"), "six")}${where(scope)}.`],
   [/\b(fours|4s)\b/, (_m, scope) => `${plural(sum(scope, "fours"), "four")}${where(scope)}.`],
   [/\bextras\b/, (_m, scope) => `${scope.map((i) => `${i.battingTeam} got ${plural(i.extras, "extra")}`).join(", ")}.`],
@@ -121,7 +135,7 @@ export function answerFromData(question: string, m: MatchFacts): string | null {
   };
   narrow(/\b(first|1st) innings?\b|\binnings 1\b/, (i) => i.innings === 1);
   narrow(/\b(second|2nd) innings?\b|\binnings 2\b/, (i) => i.innings === 2);
-  const bowlers = /\bbowler|\bwicket ?taker|most wickets/.test(q);
+  const bowlers = /\bbowler|\bwicket ?taker|most wickets|\bbest (bowling )?figures/.test(q);
   for (const team of m.card.teams) {
     const parts = team.toLowerCase().split(" ");
     narrow(new RegExp(`\\b(${team.toLowerCase()}|${parts.join("|")})\\b`), (i) => (bowlers ? i.bowlingTeam : i.battingTeam) === team);
